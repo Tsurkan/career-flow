@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{ document_title or "Resume" }}</title>
+  <style>
+    html, body { margin: 0; padding: 0; background: #ffffff; }
+    {% include "_resume_document_css.html" %}
+  </style>
+</head>
+<body>
+  {% include "resume_document_content.html" %}
+</body>
+</html>

@@ -1,0 +1,715 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ t("stats.title") }}</title>
+  {% include "_workspace_shell_css.html" %}
+  <style>
+    .stats-shell {
+      display: grid;
+      gap: 16px;
+    }
+    .stats-grid {
+      display: grid;
+      gap: 14px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
+    }
+    .stats-stack {
+      display: grid;
+      gap: 14px;
+    }
+    .stats-summary-strip {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .stats-card {
+      border: 1px solid rgba(148, 156, 166, 0.72);
+      border-radius: 16px;
+      background: rgba(246, 248, 250, 0.96);
+      padding: 14px 16px;
+      display: grid;
+      gap: 6px;
+    }
+    .stats-card-label {
+      color: var(--muted);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-weight: 700;
+    }
+    .stats-card-value {
+      color: var(--ink);
+      font-size: 1.7rem;
+      line-height: 1;
+      font-weight: 800;
+    }
+    .stats-note {
+      color: var(--muted);
+      line-height: 1.5;
+      max-width: 880px;
+    }
+    .stats-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .stats-tab-btn {
+      border: 1px solid #cad2db;
+      background: rgba(247, 249, 251, 0.96);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background .14s ease, border-color .14s ease, color .14s ease;
+    }
+    .stats-tab-btn:hover {
+      border-color: #aeb8c2;
+      background: #f1f4f7;
+    }
+    .stats-tab-btn.active {
+      background: #1f2937;
+      border-color: #1f2937;
+      color: #fff;
+    }
+    .stats-tab-btn:focus-visible {
+      outline: 2px solid #1f2937;
+      outline-offset: 2px;
+    }
+    .stats-tab-panel {
+      display: grid;
+      gap: 14px;
+    }
+    body.js .stats-tab-panel {
+      display: none;
+    }
+    body.js .stats-tab-panel.active {
+      display: grid;
+    }
+    .stats-panel-head {
+      display: grid;
+      gap: 4px;
+      margin-bottom: 12px;
+    }
+    .stats-panel-title {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      font-weight: 700;
+      margin: 0;
+    }
+    .stats-panel-subtitle {
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 0.94rem;
+    }
+    .stats-table .data-table th,
+    .stats-table .data-table td {
+      font-size: 0.92rem;
+      vertical-align: top;
+    }
+    .stats-table-caption {
+      color: var(--muted);
+      margin: -2px 0 10px;
+      font-size: 0.92rem;
+      line-height: 1.45;
+    }
+    .stats-empty {
+      color: var(--muted);
+      padding: 4px 0;
+    }
+    @media (max-width: 1120px) {
+      .stats-summary-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 760px) {
+      .stats-summary-strip {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  {% macro status_matrix_table(rows, key_title, key_attr='key', key_prefix=None, art_mode=False, show_offer_rate=True) -%}
+    {% if rows %}
+      <div class="table-shell stats-table">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>{{ key_title }}</th>
+              <th>{{ t("stats.table.applied") }}</th>
+              <th>{{ t("stats.table.reply") }}</th>
+              <th>{{ t("stats.table.interview") }}</th>
+              <th>{{ t("stats.table.offer") }}</th>
+              <th>{{ t("stats.table.rejected") }}</th>
+              <th>{{ t("stats.table.no_response") }}</th>
+              <th>{{ t("stats.table.response_rate") }}</th>
+              {% if show_offer_rate %}<th>{{ t("stats.table.offer_rate") }}</th>{% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+              <tr>
+                <td>
+                  {% if art_mode %}
+                    {% if row.art > 0 %}{{ t("jobcenter.art." ~ row.art) }}{% else %}{{ t("stats.value.unknown") }}{% endif %}
+                  {% elif key_prefix %}
+                    {{ t(key_prefix ~ row[key_attr]) }}
+                  {% else %}
+                    {{ row[key_attr] if row[key_attr] != "unknown" else t("stats.value.unknown") }}
+                  {% endif %}
+                </td>
+                <td>{{ row.applied }}</td>
+                <td>{{ row.reply }}</td>
+                <td>{{ row.interview }}</td>
+                <td>{{ row.offer }}</td>
+                <td>{{ row.rejected }}</td>
+                <td>{{ row.no_response }}</td>
+                <td>{{ row.response_rate }}</td>
+                {% if show_offer_rate %}<td>{{ row.offer_rate }}</td>{% endif %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="stats-empty">{{ t("stats.empty") }}</div>
+    {% endif %}
+  {%- endmacro %}
+
+  <div class="app-shell stats-shell">
+    {% include "_app_nav.html" %}
+
+    <section class="page-hero">
+      <div class="workspace-toolbar">
+        <div>
+          <div class="page-kicker">{{ t("nav.stats") }}</div>
+          <h1 class="page-title">{{ t("stats.header") }}</h1>
+          <div class="page-subtitle">{{ t("stats.subtitle") }}</div>
+        </div>
+      </div>
+      <div class="stats-note">{{ t("stats.caption", days=days, no_response_days=no_response_days) }}</div>
+    </section>
+
+    <section class="stats-summary-strip">
+      {% for item in hero_stats %}
+        <div class="stats-card">
+          <div class="stats-card-label">{{ t(item.label) }}</div>
+          <div class="stats-card-value">{{ item.value }}</div>
+        </div>
+      {% endfor %}
+    </section>
+
+    <section class="panel">
+      <div class="stats-tabs" role="tablist" aria-label="{{ t("stats.title") }}">
+        <button class="stats-tab-btn" type="button" role="tab" aria-selected="false" data-tab-target="tab-overview" aria-controls="tab-overview">{{ t("stats.tab.overview") }}</button>
+        <button class="stats-tab-btn" type="button" role="tab" aria-selected="false" data-tab-target="tab-decisions" aria-controls="tab-decisions">{{ t("stats.tab.decisions") }}</button>
+        <button class="stats-tab-btn" type="button" role="tab" aria-selected="false" data-tab-target="tab-sources" aria-controls="tab-sources">{{ t("stats.tab.sources") }}</button>
+        <button class="stats-tab-btn" type="button" role="tab" aria-selected="false" data-tab-target="tab-profile" aria-controls="tab-profile">{{ t("stats.tab.profile") }}</button>
+        <button class="stats-tab-btn" type="button" role="tab" aria-selected="false" data-tab-target="tab-score" aria-controls="tab-score">{{ t("stats.tab.score") }}</button>
+        <button class="stats-tab-btn" type="button" role="tab" aria-selected="false" data-tab-target="tab-tags" aria-controls="tab-tags">{{ t("stats.tab.tags") }}</button>
+      </div>
+    </section>
+
+    <div class="stats-tab-panel" id="tab-overview" data-tab-panel role="tabpanel" aria-hidden="true">
+      <div class="stats-grid">
+        <section class="panel">
+          <div class="stats-panel-head">
+            <div class="stats-panel-title">{{ t("stats.summary.title") }}</div>
+            <div class="stats-panel-subtitle">{{ t("stats.summary.subtitle") }}</div>
+          </div>
+          {% if summary %}
+            <div class="table-shell stats-table">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>{{ t("stats.summary.metric") }}</th>
+                    <th>{{ t("stats.summary.value") }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for row in summary %}
+                    <tr>
+                      <td>{{ t(row.label) }}</td>
+                      <td>{{ row.value }}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <div class="stats-empty">{{ t("stats.empty") }}</div>
+          {% endif %}
+        </section>
+
+        <section class="panel">
+          <div class="stats-panel-head">
+            <div class="stats-panel-title">{{ t("stats.funnel.title") }}</div>
+            <div class="stats-panel-subtitle">{{ t("stats.funnel.subtitle") }}</div>
+          </div>
+          {% if funnel %}
+            <div class="table-shell stats-table">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>{{ t("stats.funnel.step") }}</th>
+                    <th>{{ t("stats.funnel.count") }}</th>
+                    <th>{{ t("stats.funnel.rate") }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for row in funnel %}
+                    <tr>
+                      <td>{{ t("stats.funnel." ~ row.step) }}</td>
+                      <td>{{ row.count }}</td>
+                      <td>{{ row.rate }}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <div class="stats-empty">{{ t("stats.empty") }}</div>
+          {% endif %}
+        </section>
+      </div>
+
+      <section class="panel">
+        <div class="stats-panel-head">
+          <div class="stats-panel-title">{{ t("stats.recent.title") }}</div>
+          <div class="stats-panel-subtitle">{{ t("stats.recent.subtitle") }}</div>
+        </div>
+        {% if recent_rows %}
+          <div class="table-shell stats-table">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>{{ t("stats.recent.period") }}</th>
+                  <th>{{ t("stats.recent.new_jobs") }}</th>
+                  <th>{{ t("stats.recent.applied") }}</th>
+                  <th>{{ t("stats.recent.response") }}</th>
+                  <th>{{ t("stats.recent.interview") }}</th>
+                  <th>{{ t("stats.recent.offer") }}</th>
+                  <th>{{ t("stats.recent.rejected") }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in recent_rows %}
+                  <tr>
+                    <td>{{ t("stats.recent.last_days", days=row.period) }}</td>
+                    <td>{{ row.new_jobs }}</td>
+                    <td>{{ row.applied }}</td>
+                    <td>{{ row.responses }}</td>
+                    <td>{{ row.interviews }}</td>
+                    <td>{{ row.offers }}</td>
+                    <td>{{ row.rejected }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="stats-empty">{{ t("stats.empty") }}</div>
+        {% endif %}
+      </section>
+
+      <div class="stats-grid">
+        <section class="panel">
+          <div class="stats-panel-head">
+            <div class="stats-panel-title">{{ t("stats.speed.title") }}</div>
+            <div class="stats-panel-subtitle">{{ t("stats.speed.subtitle") }}</div>
+          </div>
+          {% if response_time %}
+            <div class="table-shell stats-table">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>{{ t("stats.speed.event") }}</th>
+                    <th>{{ t("stats.speed.count") }}</th>
+                    <th>{{ t("stats.speed.median") }}</th>
+                    <th>{{ t("stats.speed.avg") }}</th>
+                    <th>{{ t("stats.speed.p75") }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for row in response_time %}
+                    <tr>
+                      <td>{{ t("stats.speed." ~ row.event) }}</td>
+                      <td>{{ row.count }}</td>
+                      <td>{% if row.count > 0 %}{{ "%.1f"|format(row.median) }}{% else %}—{% endif %}</td>
+                      <td>{% if row.count > 0 %}{{ "%.1f"|format(row.avg) }}{% else %}—{% endif %}</td>
+                      <td>{% if row.count > 0 %}{{ "%.1f"|format(row.p75) }}{% else %}—{% endif %}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <div class="stats-empty">{{ t("stats.empty") }}</div>
+          {% endif %}
+        </section>
+
+        <section class="panel">
+          <div class="stats-panel-head">
+            <div class="stats-panel-title">{{ t("stats.art.title") }}</div>
+            <div class="stats-panel-subtitle">{{ t("stats.art.subtitle") }}</div>
+          </div>
+          {{ status_matrix_table(art_table, t("stats.art.type"), art_mode=True) }}
+        </section>
+      </div>
+    </div>
+
+    <div class="stats-tab-panel" id="tab-decisions" data-tab-panel role="tabpanel" aria-hidden="true">
+      <div class="stats-grid">
+        <section class="panel">
+          <div class="stats-panel-head">
+            <div class="stats-panel-title">{{ t("stats.channel.title") }}</div>
+            <div class="stats-panel-subtitle">{{ t("stats.channel.subtitle") }}</div>
+          </div>
+          {{ status_matrix_table(channel_table, t("stats.channel.channel"), key_prefix="apply.channel.") }}
+        </section>
+
+        <section class="panel">
+          <div class="stats-panel-head">
+            <div class="stats-panel-title">{{ t("stats.stuck.title") }}</div>
+            <div class="stats-panel-subtitle">{{ t("stats.stuck.subtitle") }}</div>
+          </div>
+          {% if stuck_rows %}
+            <div class="table-shell stats-table">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>{{ t("stats.stuck.stage") }}</th>
+                    <th>{{ t("stats.stuck.count") }}</th>
+                    <th>{{ t("stats.stuck.oldest_days") }}</th>
+                    <th>{{ t("stats.stuck.avg_days") }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for row in stuck_rows %}
+                    <tr>
+                      <td>{{ t("stats.stuck." ~ row.status) }}</td>
+                      <td>{{ row.count }}</td>
+                      <td>{{ row.oldest_days }}</td>
+                      <td>{{ "%.1f"|format(row.avg_days) }}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <div class="stats-empty">{{ t("stats.empty") }}</div>
+          {% endif %}
+        </section>
+      </div>
+
+      <section class="panel">
+        <div class="stats-panel-head">
+          <div class="stats-panel-title">{{ t("stats.source_efficiency.title") }}</div>
+          <div class="stats-panel-subtitle">{{ t("stats.source_efficiency.subtitle") }}</div>
+        </div>
+        {% if source_efficiency_rows %}
+          <div class="table-shell stats-table">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>{{ t("stats.source.source") }}</th>
+                  <th>{{ t("stats.source_efficiency.found") }}</th>
+                  <th>{{ t("stats.source_efficiency.pipeline") }}</th>
+                  <th>{{ t("stats.source_efficiency.drafts") }}</th>
+                  <th>{{ t("stats.table.applied") }}</th>
+                  <th>{{ t("stats.source_efficiency.responses") }}</th>
+                  <th>{{ t("stats.table.interview") }}</th>
+                  <th>{{ t("stats.table.response_rate") }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in source_efficiency_rows %}
+                  <tr>
+                    <td>{{ row.source }}</td>
+                    <td>{{ row.found }}</td>
+                    <td>{{ row.pipeline }}</td>
+                    <td>{{ row.drafts }}</td>
+                    <td>{{ row.applied }}</td>
+                    <td>{{ row.responses }}</td>
+                    <td>{{ row.interviews }}</td>
+                    <td>{{ row.response_rate }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="stats-empty">{{ t("stats.empty") }}</div>
+        {% endif %}
+      </section>
+
+      <div class="stats-grid">
+        <section class="panel">
+          <div class="stats-panel-head">
+            <div class="stats-panel-title">{{ t("stats.quality.title") }}</div>
+            <div class="stats-panel-subtitle">{{ t("stats.quality.subtitle") }}</div>
+          </div>
+          {% if quality_rows %}
+            <div class="table-shell stats-table">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>{{ t("stats.quality.metric") }}</th>
+                    <th>{{ t("stats.quality.count") }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for row in quality_rows %}
+                    <tr>
+                      <td>{{ t("stats.quality." ~ row.metric) }}</td>
+                      <td>{{ row.count }}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <div class="stats-empty">{{ t("stats.empty") }}</div>
+          {% endif %}
+        </section>
+
+        <section class="panel">
+          <div class="stats-panel-head">
+            <div class="stats-panel-title">{{ t("stats.weekly.title") }}</div>
+            <div class="stats-panel-subtitle">{{ t("stats.weekly.subtitle") }}</div>
+          </div>
+          {% if weekly_trends %}
+            <div class="table-shell stats-table">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>{{ t("stats.weekly.week") }}</th>
+                    <th>{{ t("stats.recent.new_jobs") }}</th>
+                    <th>{{ t("stats.source_efficiency.drafts") }}</th>
+                    <th>{{ t("stats.table.applied") }}</th>
+                    <th>{{ t("stats.source_efficiency.responses") }}</th>
+                    <th>{{ t("stats.table.interview") }}</th>
+                    <th>{{ t("stats.table.rejected") }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for row in weekly_trends %}
+                    <tr>
+                      <td>{{ row.week }}</td>
+                      <td>{{ row.new_jobs }}</td>
+                      <td>{{ row.drafts }}</td>
+                      <td>{{ row.applied }}</td>
+                      <td>{{ row.responses }}</td>
+                      <td>{{ row.interviews }}</td>
+                      <td>{{ row.rejected }}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <div class="stats-empty">{{ t("stats.empty") }}</div>
+          {% endif %}
+        </section>
+      </div>
+    </div>
+
+    <div class="stats-tab-panel" id="tab-sources" data-tab-panel role="tabpanel" aria-hidden="true">
+      <div class="stats-grid">
+        <section class="panel">
+          <div class="stats-panel-head">
+            <div class="stats-panel-title">{{ t("stats.source.title") }}</div>
+          </div>
+          {{ status_matrix_table(sources_table, t("stats.source.source")) }}
+        </section>
+
+        <section class="panel">
+          <div class="stats-panel-head">
+            <div class="stats-panel-title">{{ t("stats.city.title") }}</div>
+          </div>
+          {{ status_matrix_table(cities_table, t("stats.city.city")) }}
+        </section>
+      </div>
+
+      <section class="panel">
+        <div class="stats-panel-head">
+          <div class="stats-panel-title">{{ t("stats.remote.title") }}</div>
+        </div>
+        {{ status_matrix_table(remote_table, t("stats.remote.type"), key_prefix="stats.remote.") }}
+      </section>
+    </div>
+
+    <div class="stats-tab-panel" id="tab-profile" data-tab-panel role="tabpanel" aria-hidden="true">
+      <div class="stats-grid">
+        <section class="panel">
+          <div class="stats-panel-head">
+            <div class="stats-panel-title">{{ t("stats.language.title") }}</div>
+          </div>
+          {{ status_matrix_table(language_table, t("stats.language.lang"), show_offer_rate=False) }}
+        </section>
+
+        <section class="panel">
+          <div class="stats-panel-head">
+            <div class="stats-panel-title">{{ t("stats.seniority.title") }}</div>
+          </div>
+          {{ status_matrix_table(seniority_table, t("stats.seniority.level"), show_offer_rate=False) }}
+        </section>
+      </div>
+
+      <div class="stats-grid">
+        <section class="panel">
+          <div class="stats-panel-head">
+            <div class="stats-panel-title">{{ t("stats.employment.title") }}</div>
+          </div>
+          {{ status_matrix_table(employment_table, t("stats.employment.type"), show_offer_rate=False) }}
+        </section>
+
+      </div>
+    </div>
+
+    <div class="stats-tab-panel" id="tab-score" data-tab-panel role="tabpanel" aria-hidden="true">
+      <div class="stats-grid">
+        <section class="panel">
+          <div class="stats-panel-head">
+            <div class="stats-panel-title">{{ t("stats.score.title") }}</div>
+            <div class="stats-panel-subtitle">{{ t("stats.score.subtitle") }}</div>
+          </div>
+          {% if score_by_status %}
+            <div class="table-shell stats-table">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>{{ t("stats.score.status") }}</th>
+                    <th>{{ t("stats.score.count") }}</th>
+                    <th>{{ t("stats.score.avg") }}</th>
+                    <th>{{ t("stats.score.median") }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for row in score_by_status %}
+                    <tr>
+                      <td>{{ t("stats.score." ~ row.status) }}</td>
+                      <td>{{ row.count }}</td>
+                      <td>{% if row.count > 0 %}{{ "%.2f"|format(row.avg) }}{% else %}—{% endif %}</td>
+                      <td>{% if row.count > 0 %}{{ "%.2f"|format(row.median) }}{% else %}—{% endif %}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <div class="stats-empty">{{ t("stats.empty") }}</div>
+          {% endif %}
+        </section>
+
+        <section class="panel">
+          <div class="stats-panel-head">
+            <div class="stats-panel-title">{{ t("stats.score.bins") }}</div>
+          </div>
+          {{ status_matrix_table(score_bins, t("stats.score.range")) }}
+        </section>
+      </div>
+    </div>
+
+    <div class="stats-tab-panel" id="tab-tags" data-tab-panel role="tabpanel" aria-hidden="true">
+      <div class="stats-grid">
+        <section class="panel">
+          <div class="stats-panel-head">
+            <div class="stats-panel-title">{{ t("stats.tags.applied") }}</div>
+          </div>
+          {% if tags_applied %}
+            <div class="table-shell stats-table">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>{{ t("stats.tags.tag") }}</th>
+                    <th>{{ t("stats.tags.count") }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for tag, cnt in tags_applied %}
+                    <tr><td>{{ tag }}</td><td>{{ cnt }}</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <div class="stats-empty">{{ t("stats.empty") }}</div>
+          {% endif %}
+        </section>
+
+        <section class="panel">
+          <div class="stats-panel-head">
+            <div class="stats-panel-title">{{ t("stats.tags.offer") }}</div>
+          </div>
+          {% if tags_offer %}
+            <div class="table-shell stats-table">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>{{ t("stats.tags.tag") }}</th>
+                    <th>{{ t("stats.tags.count") }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for tag, cnt in tags_offer %}
+                    <tr><td>{{ tag }}</td><td>{{ cnt }}</td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <div class="stats-empty">{{ t("stats.empty") }}</div>
+          {% endif %}
+        </section>
+      </div>
+
+      <section class="panel">
+        <div class="stats-panel-head">
+          <div class="stats-panel-title">{{ t("stats.tags.offer_rate") }}</div>
+          <div class="stats-panel-subtitle">{{ t("stats.tags.offer_rate.note") }}</div>
+        </div>
+        {% if tags_offer_rate %}
+          <div class="table-shell stats-table">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>{{ t("stats.tags.tag") }}</th>
+                  <th>{{ t("stats.table.applied") }}</th>
+                  <th>{{ t("stats.table.response_rate") }}</th>
+                  <th>{{ t("stats.table.offer_rate") }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in tags_offer_rate %}
+                  <tr>
+                    <td>{{ row.tag }}</td>
+                    <td>{{ row.applied }}</td>
+                    <td>{{ row.response_rate }}</td>
+                    <td>{{ row.offer_rate }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="stats-empty">{{ t("stats.empty") }}</div>
+        {% endif %}
+      </section>
+    </div>
+  </div>
+
+  <script src="{{ asset_url('stats_page.js') }}"></script>
+  {% include "_preserve_scroll_inline.html" %}
+</body>
+</html>

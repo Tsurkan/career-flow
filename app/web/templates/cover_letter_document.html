@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <title>{{ document_title or model.subject or "Cover Letter" }}</title>
+  <style>
+    {{ resume_pdf_font_face_css|default("", true)|safe }}
+
+    @page {
+      size: A4;
+      margin: 16.9mm 20mm 20mm 25mm;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      color: #1f2933;
+      font-family: "JobHuntATS", "Arial", "Liberation Sans", sans-serif;
+      font-size: 11pt;
+      line-height: 1.35;
+      background: #ffffff;
+      hyphens: auto;
+      orphans: 3;
+      widows: 3;
+    }
+
+    .letter-page {
+      width: 100%;
+      background: #ffffff;
+    }
+
+    .sender-block {
+      width: 76mm;
+      margin: 0 0 14mm auto;
+      text-align: left;
+      font-size: 9.2pt;
+      line-height: 1.28;
+      color: #2f3b45;
+      overflow-wrap: anywhere;
+    }
+
+    .sender-name {
+      margin: 0;
+      font-size: 11.2pt;
+      line-height: 1.2;
+      font-weight: 700;
+      color: #111827;
+    }
+
+    .sender-line {
+      margin: 1px 0 0;
+    }
+
+    .letter-recipient {
+      width: 85mm;
+      min-height: 40mm;
+      margin: 0 0 2mm;
+      color: #2f3b45;
+      font-size: 10pt;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+
+    .recipient-return-line {
+      margin: 0 0 4mm;
+      min-height: 3.5mm;
+      border-bottom: 0.2mm solid #c8d0d8;
+      font-size: 7pt;
+      line-height: 1.15;
+      color: #52606d;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .recipient-line {
+      margin: 0;
+    }
+
+    .letter-date {
+      margin: 0 0 10mm;
+      text-align: right;
+      color: #2f3b45;
+      font-size: 11pt;
+    }
+
+    .letter-subject {
+      margin: 0 0 7mm;
+      font-size: 11pt;
+      line-height: 1.3;
+      font-weight: 700;
+      color: #111827;
+      overflow-wrap: anywhere;
+    }
+
+    .letter-body {
+      margin: 0;
+      width: 100%;
+    }
+
+    .letter-paragraph {
+      margin: 0 0 4.2mm;
+      white-space: pre-line;
+      overflow-wrap: anywhere;
+    }
+
+    .letter-paragraph:first-of-type {
+      break-after: avoid;
+    }
+  </style>
+</head>
+<body>
+  <main class="letter-page">
+    <header class="sender-block">
+      {% for line in model.sender_lines or [] %}
+        {% if loop.first %}
+          <p class="sender-name">{{ line }}</p>
+        {% else %}
+          <p class="sender-line">{{ line }}</p>
+        {% endif %}
+      {% endfor %}
+    </header>
+
+    <section class="letter-recipient">
+      {% if model.sender_return_line %}
+        <p class="recipient-return-line">{{ model.sender_return_line }}</p>
+      {% endif %}
+      {% for line in model.recipient_lines or [] %}
+        <p class="recipient-line">{{ line }}</p>
+      {% endfor %}
+    </section>
+
+    <p class="letter-date">{{ model.place_date }}</p>
+
+    <h2 class="letter-subject">{{ model.subject }}</h2>
+
+    <section class="letter-body">
+      {% for paragraph in model.paragraphs or [] %}
+        <p class="letter-paragraph">{{ paragraph }}</p>
+      {% endfor %}
+    </section>
+  </main>
+</body>
+</html>

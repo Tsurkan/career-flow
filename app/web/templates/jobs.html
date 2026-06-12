@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{ t("jobs.title") }}</title>
+  {% include "_workspace_shell_css.html" %}
+  <style>
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .jobs-shell { display: grid; gap: 16px; }
+    .jobs-section { display: grid; gap: 12px; }
+    .jobs-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .jobs-actions form, .job-rail form { margin: 0; }
+    .source-status-panel { display: grid; gap: 12px; }
+    .jobs-insights-shell { display: grid; gap: 0; }
+    .jobs-insights-tabs { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
+    .jobs-insight-tab {
+      appearance: none;
+      border: 1px solid rgba(148, 156, 166, 0.72);
+      border-bottom: 0;
+      border-radius: 14px 14px 0 0;
+      background: rgba(233, 236, 240, 0.96);
+      color: var(--muted);
+      font: inherit;
+      font-weight: 700;
+      padding: 11px 16px 10px;
+      min-height: 0;
+      box-shadow: none;
+    }
+    button.jobs-insight-tab:hover:not(:disabled),
+    button.jobs-insight-tab:focus-visible,
+    button.jobs-insight-tab:active:not(:disabled) {
+      background: rgba(226, 231, 236, 0.98);
+      color: var(--ink);
+      border-color: rgba(132, 143, 154, 0.88);
+      transform: none;
+      box-shadow: none;
+      text-decoration: none;
+    }
+    button.jobs-insight-tab:focus-visible { outline: none; }
+    .jobs-insight-tab[aria-selected="true"] {
+      background: rgba(245, 246, 248, 0.98);
+      color: var(--ink);
+      border-color: rgba(132, 143, 154, 0.88);
+      position: relative;
+      top: 1px;
+    }
+    .jobs-insight-panels {
+      border: 1px solid rgba(148, 156, 166, 0.72);
+      border-radius: 0 16px 16px 16px;
+      background: rgba(245, 246, 248, 0.98);
+    }
+    .jobs-insight-panel[hidden] { display: none !important; }
+    .jobs-insight-panels[hidden] { display: none !important; }
+    .jobs-insight-body { padding: 12px 14px 14px; }
+    .source-status-table .data-table th, .source-status-table .data-table td { font-size: 0.92rem; }
+    .smart-alerts-body { display: grid; gap: 8px; min-height: 84px; }
+    .source-refresh-btn {
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      color: var(--accent);
+      font: inherit;
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      box-shadow: none;
+      min-height: auto;
+    }
+    .source-refresh-btn:hover:not(:disabled) {
+      background: transparent;
+      border: 0;
+      box-shadow: none;
+      transform: none;
+      color: var(--accent-strong);
+    }
+    .source-refresh-btn:disabled {
+      color: var(--muted);
+      text-decoration: none;
+      cursor: not-allowed;
+      opacity: 0.72;
+    }
+    .filters-panel { display: grid; gap: 12px; }
+    .filters-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+    .filters-sources { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .sort-inline {
+      display: flex;
+      gap: 12px 16px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+    .filter-control-group {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: nowrap;
+    }
+    .filter-search-group { flex: 1 1 440px; min-width: min(100%, 360px); }
+    .sort-inline select { width: auto; min-width: 180px; }
+    .sort-inline input[type="search"] {
+      flex: 1 1 280px;
+      min-width: min(280px, 100%);
+      max-width: 420px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      background: #fff;
+      color: var(--ink);
+      font: inherit;
+    }
+    .sort-inline input[type="search"]:focus-visible {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(63, 98, 121, 0.12);
+    }
+    .jobs-list {
+      display: grid;
+      gap: 12px;
+      max-width: 980px;
+      margin: 0 auto;
+      width: 100%;
+    }
+    .job-card { border: 1px solid rgba(148, 156, 166, 0.78); border-radius: 18px; background: rgba(245, 246, 248, 0.98); box-shadow: 0 8px 20px rgba(31, 41, 55, 0.05); padding: 16px 18px; display: grid; gap: 12px; cursor: pointer; transition: border-color .14s ease, box-shadow .14s ease, transform .08s ease; }
+    .job-card:hover { border-color: #9fabb7; box-shadow: 0 12px 26px rgba(31, 41, 55, 0.08); }
+    .job-card:active { transform: translateY(1px); }
+    .job-card-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: start; }
+    .job-card-title { display: grid; gap: 8px; min-width: 0; }
+    .job-title-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      min-width: 0;
+    }
+    .job-card-title a { color: var(--ink); text-decoration: none; font-size: 1.12rem; font-weight: 800; line-height: 1.25; }
+    .job-card-title a:hover { text-decoration: underline; }
+    .job-card-badges { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .job-meta-grid { display: grid; gap: 8px; color: var(--muted); font-size: 0.94rem; }
+    .job-meta-item { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .job-meta-label { color: #4f5b67; font-weight: 700; }
+    .job-meta-inline {
+      display: inline-flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .job-meta-divider {
+      width: 1px;
+      align-self: stretch;
+      min-height: 18px;
+      background: #bcc5ce;
+    }
+    .job-signals { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .job-rail { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+    .job-rail .button-link, .job-rail button, .jobs-actions .button-link, .jobs-actions button { min-height: 36px; }
+    .job-rail .icon-btn { width: 36px; height: 36px; }
+    .job-rail .icon-btn.danger {
+      background: rgba(214, 171, 165, 0.72);
+      border-color: #c49b96;
+      color: #6f3b35;
+    }
+    .job-rail .icon-btn.danger:hover:not(:disabled) {
+      background: rgba(206, 158, 152, 0.88);
+      border-color: #b8847f;
+      color: #63302b;
+    }
+    .job-empty { color: var(--muted); padding: 8px 0 0; }
+    @media (max-width: 980px) {
+      .job-card-head { grid-template-columns: 1fr; }
+      .job-rail { justify-content: flex-start; }
+      .jobs-insights-tabs { flex-direction: column; align-items: stretch; }
+      .jobs-insight-tab { border-radius: 12px; border-bottom: 1px solid rgba(148, 156, 166, 0.72); top: 0; }
+      .jobs-insight-panels { border-radius: 16px; }
+      .sort-inline { align-items: stretch; }
+      .filter-control-group { width: 100%; flex-wrap: wrap; }
+      .filter-search-group input[type="search"] { max-width: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell jobs-shell">
+    {% include "_app_nav.html" %}
+
+    <section class="page-hero">
+      <div class="workspace-toolbar">
+        <div>
+          <div class="page-kicker">{{ t("jobs.workspace.kicker") }}</div>
+          <h1 class="page-title">{{ t("nav.jobs") }}</h1>
+          <div class="page-subtitle">{{ t("jobs.workspace.subtitle") }}</div>
+        </div>
+      </div>
+    </section>
+
+    {% include "jobs/_refresh_panel.html" %}
+    {% include "jobs/_filters_panel.html" %}
+    {% include "jobs/_jobs_list.html" %}
+  </div>
+
+  {% include "_preserve_scroll_inline.html" %}
+
+  <script src="{{ asset_url('dom_helpers.js') }}"></script>
+  {% include "jobs/_config.html" %}
+  <script src="{{ asset_url('jobs_page_shared.js') }}"></script>
+  <script src="{{ asset_url('jobs_page_filters.js') }}"></script>
+  <script src="{{ asset_url('jobs_page_smart_alerts.js') }}"></script>
+  <script src="{{ asset_url('jobs_page_source_statuses.js') }}"></script>
+  <script src="{{ asset_url('jobs_page_workspace.js') }}"></script>
+  <script src="{{ asset_url('jobs_page.js') }}"></script>
+</body>
+</html>

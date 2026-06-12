@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: careerflow-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: careerflow
+      POSTGRES_USER: careerflow
+      POSTGRES_PASSWORD: careerflow_dev_password
+    ports:
+      - "5433:5432"
+    volumes:
+      - careerflow_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U careerflow -d careerflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  careerflow_pgdata:

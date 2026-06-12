@@ -1,0 +1,64 @@
+{% set _path = request.path or "" %}
+{% set _section = "" %}
+{% if _path.startswith("/jobs") %}
+  {% set _section = "jobs" %}
+{% elif _path.startswith("/applications/pipeline") or _path.startswith("/applications/drafts") %}
+  {% set _section = "pipeline" %}
+{% elif _path.startswith("/profile") %}
+  {% set _section = "profile" %}
+{% elif _path.startswith("/resume-builder") %}
+  {% set _section = "resume_builder" %}
+{% elif _path.startswith("/reports") or _path.startswith("/jobcenter") %}
+  {% set _section = "jobcenter" %}
+{% elif _path.startswith("/stats") %}
+  {% set _section = "stats" %}
+{% elif _path.startswith("/settings") %}
+  {% set _section = "settings" %}
+{% endif %}
+{% set _jobs_waiting_active = _path.startswith("/jobs/waiting") %}
+{% set _jobs_processed_active = _path.startswith("/jobs/processed") %}
+{% set _jobs_active = _section == "jobs" and not _jobs_waiting_active and not _jobs_processed_active %}
+{% set _jobcenter_reports_active = _path.startswith("/reports/history") or _path.startswith("/jobcenter/reports") %}
+{% set _jobcenter_active = _section == "jobcenter" and not _jobcenter_reports_active %}
+<script type="application/json" id="csrf-config">{{ {
+  "enabled": csrf_protection_enabled,
+  "field_name": csrf_field_name,
+  "header_name": csrf_header_name,
+  "token": csrf_token() if csrf_protection_enabled else "",
+}|tojson }}</script>
+<script src="{{ asset_url('csrf.js') }}"></script>
+<header class="app-header">
+  <nav class="global-nav" aria-label="{{ t('nav.primary') }}">
+    {% if back_url %}
+      <a href="{{ back_url }}" title="{{ t('job.detail.back') }}" aria-label="{{ t('job.detail.back') }}">←</a>
+      <span class="nav-divider" aria-hidden="true"></span>
+    {% endif %}
+    <a href="/jobs" class="{% if _jobs_active %}is-active{% endif %}">{{ t("nav.jobs") }}</a>
+    <a href="/applications/pipeline" class="{% if _section == 'pipeline' %}is-active{% endif %}">{{ t("nav.pipeline") }}</a>
+    <a href="/jobs/waiting" class="{% if _jobs_waiting_active %}is-active{% endif %}">{{ t("nav.jobs_waiting") }}</a>
+    <a href="/jobs/processed" class="{% if _jobs_processed_active %}is-active{% endif %}">{{ t("nav.jobs_processed") }}</a>
+    <span class="nav-divider" aria-hidden="true"></span>
+    <a href="/reports" class="{% if _jobcenter_active %}is-active{% endif %}">{{ t("nav.jobcenter") }}</a>
+    {% if _section == "jobcenter" %}
+      <a href="/reports/history" class="{% if _jobcenter_reports_active %}is-active{% endif %}">{{ t("jobcenter.reports") }}</a>
+    {% endif %}
+    <span class="nav-divider" aria-hidden="true"></span>
+    <a href="/profile" class="{% if _section == 'profile' %}is-active{% endif %}">{{ t("nav.profile") }}</a>
+    <a href="/resume-builder" class="{% if _section == 'resume_builder' %}is-active{% endif %}">{{ t("nav.resume_builder") }}</a>
+    <span class="nav-divider" aria-hidden="true"></span>
+    <a href="/stats" class="{% if _section == 'stats' %}is-active{% endif %}">{{ t("nav.stats") }}</a>
+    {% if available_users %}
+      <form method="post" action="/users/switch" class="user-switch-form">
+        <input type="hidden" name="next" value="{% if request.endpoint == 'jobs_list' %}/jobs{% else %}{{ request.full_path if request.full_path else request.path }}{% endif %}">
+        <label for="user-switch-select" class="user-switch-label">{{ t("nav.user_switch") }}</label>
+        <select id="user-switch-select" name="user_id" onchange="this.form.submit()">
+          {% for u in available_users %}
+            <option value="{{ u.id }}"{% if active_user and active_user.id == u.id %} selected{% endif %}>
+              {{ u.name }}
+            </option>
+          {% endfor %}
+        </select>
+      </form>
+    {% endif %}
+  </nav>
+</header>

@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{ t("jobcenter.reports.title") }}</title>
+  {% include "_workspace_shell_css.html" %}
+  <style>
+    .reports-register {
+      display: grid;
+      gap: 14px;
+    }
+    .reports-register.panel {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      box-shadow: none;
+      backdrop-filter: none;
+    }
+    .reports-hero-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .reports-hero-actions form,
+    .report-actions form {
+      margin: 0;
+    }
+    .report-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .reports-table .data-table th:nth-child(1),
+    .reports-table .data-table td:nth-child(1) {
+      min-width: 132px;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+    .reports-table .data-table th:nth-child(2),
+    .reports-table .data-table td:nth-child(2) {
+      min-width: 132px;
+      width: 132px;
+    }
+    .reports-table .data-table th:nth-child(3),
+    .reports-table .data-table td:nth-child(3) {
+      min-width: 148px;
+      width: 148px;
+      text-align: center;
+      vertical-align: middle;
+    }
+    .reports-table .data-table th:nth-child(4),
+    .reports-table .data-table td:nth-child(4) {
+      vertical-align: middle;
+    }
+    .reports-table .data-table td:nth-child(3) .status-pill {
+      border-width: 2px;
+      font-weight: 700;
+      justify-content: center;
+    }
+    .reports-table .data-table th:nth-child(4),
+    .reports-table .data-table td:nth-child(4) {
+      min-width: 300px;
+    }
+    .report-meta {
+      display: grid;
+      gap: 4px;
+    }
+    .rows-meta {
+      display: grid;
+      gap: 4px;
+    }
+    .rows-submeta {
+      display: grid;
+      gap: 2px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    .draft-row td {
+      background: #f6efe8;
+      border-bottom-color: #d7bcb5;
+    }
+    .draft-row:hover td {
+      background: #f1e6de;
+      border-bottom-color: #caa8a0;
+    }
+    .empty-state {
+      padding: 18px 14px !important;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+  </style>
+</head>
+<body>
+    <div class="app-shell">
+      {% include "_app_nav.html" %}
+
+    <section class="page-hero">
+      <div class="workspace-toolbar">
+        <div>
+          <div class="page-kicker">{{ t("jobcenter.header") }}</div>
+          <h1 class="page-title">{{ t("jobcenter.reports.title") }}</h1>
+          <div class="page-subtitle">{{ t("jobcenter.reports.subtitle") }}</div>
+        </div>
+      </div>
+      <div class="reports-hero-actions">
+        <form method="post" action="/reports/history/create">
+          <button type="submit" class="primary">{{ t("jobcenter.reports.create") }}</button>
+        </form>
+        <a class="button-link" href="/reports">{{ t("jobcenter.reports.back_to_queue") }}</a>
+      </div>
+      <div class="meta-pills">
+        <span class="meta-pill">{{ t("jobcenter.reports.total").format(count=total_reports) }}</span>
+        <span class="soft-pill">{{ t("jobcenter.reports.drafts").format(count=draft_count) }}</span>
+        <span class="soft-pill">{{ t("jobcenter.reports.confirmed").format(count=sent_count) }}</span>
+      </div>
+    </section>
+
+    {% if notice %}
+      <section class="panel panel-muted notice-panel">
+        <div class="notice-lines">
+          <div class="section-title">{{ t("jobcenter.reports.notice.system") }}</div>
+          <div class="table-note">{{ notice }}</div>
+        </div>
+      </section>
+    {% endif %}
+
+    <section class="panel reports-register">
+      <div class="table-shell working-table reports-table">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>{{ t("jobcenter.reports.th.date") }}</th>
+              <th>{{ t("jobcenter.reports.th.rows") }}</th>
+              <th>{{ t("jobcenter.reports.th.status") }}</th>
+              <th>{{ t("jobcenter.reports.th.actions") }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if items %}
+              {% for r in items %}
+                <tr{% if r.is_draft %} class="draft-row"{% endif %}>
+                  <td>
+                    <div class="report-meta">
+                      <strong>{{ r.created_at }}</strong>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="rows-meta">
+                      <strong>{{ r.rows_count }}</strong>
+                      <div class="rows-submeta">
+                        <span>{{ t("jobcenter.reports.rows.new").format(count=r.new_count) }}</span>
+                        <span>{{ t("jobcenter.reports.rows.changed").format(count=r.changed_count) }}</span>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    {% if r.is_draft %}
+                      <span class="status-pill warn" title="{{ t('jobcenter.reports.status.draft.title') }}">{{ t("jobcenter.reports.status." ~ r.status) }}</span>
+                    {% else %}
+                      <span class="status-pill ok" title="{{ t('jobcenter.reports.status.sent.title').format(sent_at=r.sent_at or '-') }}">{{ t("jobcenter.reports.status." ~ r.status) }}</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    <div class="report-actions">
+                      <a class="button-link" href="{{ r.detail_url }}">{{ t("jobcenter.reports.detail.link") }}</a>
+                      {% if r.has_pdf %}
+                        <a class="button-link" href="{{ r.pdf_url }}" target="_blank" rel="noopener noreferrer">{{ t("jobcenter.reports.open_pdf") }}</a>
+                      {% endif %}
+                      {% if r.is_draft %}
+                        <form method="post" action="{{ r.confirm_url }}">
+                          <button type="submit" class="primary">{{ t("jobcenter.reports.confirm") }}</button>
+                        </form>
+                      {% endif %}
+                      <form method="post" action="{{ r.delete_url }}" onsubmit="return confirm('{{ r.delete_confirm }}');">
+                        <button type="submit" class="danger">{{ t("jobcenter.reports.delete_report") }}</button>
+                      </form>
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            {% else %}
+              <tr>
+                <td colspan="4" class="empty-state">
+                  {{ t("jobcenter.reports.empty") }}
+                </td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+  {% include "_preserve_scroll_inline.html" %}
+</body>
+</html>

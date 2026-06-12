@@ -1,0 +1,850 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{ job.title }}</title>
+  {% include "_workspace_shell_css.html" %}
+  <style>
+    .hero-layout {
+      display: grid;
+      gap: 16px;
+      grid-template-columns: minmax(0, 1.55fr) minmax(300px, 0.95fr);
+      align-items: start;
+    }
+    .hero-main {
+      display: grid;
+      gap: 10px;
+      min-width: 0;
+    }
+    .hero-side {
+      display: grid;
+      gap: 10px;
+    }
+    .next-action-card {
+      border-color: #c7dbc9;
+      background: linear-gradient(180deg, rgba(123, 181, 141, 0.18), rgba(123, 181, 141, 0.08));
+    }
+    .next-action-card .info-card-title,
+    .next-action-card .info-card-strong {
+      color: #315846;
+    }
+    .title-link {
+      color: var(--ink);
+      text-decoration: none;
+    }
+    .title-link:hover {
+      text-decoration: underline;
+    }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: #f2f5f8;
+      border: 1px solid var(--line);
+      font-size: 0.84rem;
+      color: #475467;
+    }
+    .content-grid {
+      display: grid;
+      gap: 16px;
+      grid-template-columns: minmax(0, 1.6fr) minmax(300px, 0.95fr);
+      align-items: start;
+    }
+    .main-stack,
+    .sidebar-stack {
+      display: grid;
+      gap: 16px;
+    }
+    .action-panel {
+      display: grid;
+      gap: 4px;
+    }
+    .action-group {
+      display: grid;
+      gap: 6px;
+      padding-top: 6px;
+    }
+    .action-group:first-of-type {
+      padding-top: 0;
+    }
+    .action-panel button.success,
+    .action-panel .button-link.success {
+      background: #e4efe7;
+      border-color: #bfd4c3;
+      color: #2f5c44;
+    }
+    .action-panel button.success:hover:not(:disabled),
+    .action-panel .button-link.success:hover {
+      background: #dcebdd;
+      border-color: #a8c4ae;
+      box-shadow: 0 12px 24px rgba(47, 92, 68, 0.16);
+    }
+    .action-stack {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .action-panel button:hover:not(:disabled),
+    .action-panel .button-link:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 12px 24px rgba(31, 41, 55, 0.16);
+      border-color: #95a5b2;
+      background: #f7fafc;
+    }
+    .action-panel button.primary:hover:not(:disabled),
+    .action-panel .button-link.primary:hover {
+      background: #3f4a53;
+      border-color: #3f4a53;
+      box-shadow: 0 14px 28px rgba(31, 41, 55, 0.22);
+    }
+    .action-panel button.danger:hover:not(:disabled),
+    .action-panel .button-link.danger:hover {
+      background: #fff1ef;
+      border-color: #cf9d96;
+      box-shadow: 0 12px 24px rgba(138, 77, 69, 0.18);
+    }
+    .action-stack form {
+      margin: 0;
+    }
+    .inline-form {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .inline-form input[type="text"] {
+      width: min(320px, 100%);
+    }
+    .description-panel {
+      display: grid;
+      gap: 14px;
+    }
+    .description-header {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+    .description-panel h3 {
+      margin: 0;
+      font-size: 1.08rem;
+      letter-spacing: -0.01em;
+    }
+    .manual-description-panel textarea {
+      min-height: 220px;
+    }
+    .manual-save-row {
+      margin-top: 10px;
+    }
+    .details-toggle {
+      border: 0;
+      background: none;
+      padding: 0;
+      cursor: pointer;
+      font: inherit;
+      color: var(--ink);
+      text-align: left;
+    }
+    .details-toggle .caret {
+      display: inline-block;
+      width: 1em;
+      transition: transform .15s ease;
+    }
+    .details-toggle[aria-expanded="true"] .caret {
+      transform: rotate(90deg);
+    }
+    .details-block {
+      display: none;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+    }
+    .facts-list {
+      display: grid;
+      gap: 12px;
+    }
+    .fact-row {
+      display: grid;
+      gap: 1px;
+    }
+    .job-data-list {
+      gap: 9px;
+    }
+    .job-data-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 12px;
+    }
+    .job-data-tags summary {
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      list-style: none;
+    }
+    .job-data-tags summary::before {
+      content: "▸";
+      color: var(--muted);
+    }
+    .job-data-tags[open] summary::before {
+      content: "▾";
+    }
+    .job-data-tags summary::-webkit-details-marker {
+      display: none;
+    }
+    .job-data-tags .meta-pills {
+      margin-top: 7px;
+    }
+    .fact-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      line-height: 1.2;
+    }
+    .sources-inline {
+      display: inline-flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .sources-inline .job-meta-divider {
+      min-height: 16px;
+    }
+    .city-variants-inline {
+      display: inline;
+      line-height: 1.55;
+    }
+    .city-variants-inline a {
+      color: var(--ink);
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 2px;
+    }
+    .city-variants-inline a:hover {
+      color: #315846;
+    }
+    .time-list {
+      display: grid;
+      gap: 8px;
+    }
+    .company-history-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    .company-history-table th,
+    .company-history-table td {
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+    .company-history-table tr:last-child td {
+      border-bottom: 0;
+    }
+    .company-profile-form {
+      display: grid;
+      gap: 10px;
+    }
+    .company-profile-form textarea {
+      min-height: 86px;
+      resize: vertical;
+    }
+    .compact-edit-panel summary,
+    .company-memory-fold summary,
+    .enrichment-fold summary {
+      cursor: pointer;
+      list-style: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .enrichment-summary-badge {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 2px 7px;
+      font-size: 0.72rem;
+      font-weight: 500;
+      line-height: 1.15;
+      color: #52606d;
+      background: #f6f8fa;
+    }
+    .enrichment-summary-badge.ok {
+      color: #2f5c44;
+      background: #e4efe7;
+      border-color: #bfd4c3;
+    }
+    .enrichment-summary-badge.bad {
+      color: #8a4d45;
+      background: #fff1ef;
+      border-color: #d8aaa3;
+    }
+    .enrichment-summary-badge.warn {
+      color: #76582a;
+      background: #fff6dd;
+      border-color: #e0c37c;
+    }
+    .compact-edit-panel summary::before,
+    .company-memory-fold summary::before,
+    .enrichment-fold summary::before {
+      content: "▸";
+      color: var(--muted);
+    }
+    .compact-edit-panel[open] summary::before,
+    .company-memory-fold[open] summary::before,
+    .enrichment-fold[open] summary::before {
+      content: "▾";
+    }
+    .compact-edit-panel summary::-webkit-details-marker,
+    .company-memory-fold summary::-webkit-details-marker,
+    .enrichment-fold summary::-webkit-details-marker {
+      display: none;
+    }
+    .job-edit-form {
+      display: grid;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .job-edit-form textarea {
+      min-height: 150px;
+    }
+    .company-memory-preview {
+      display: grid;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.4;
+    }
+    .pdf-inline {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .pdf-inline select {
+      max-width: 220px;
+    }
+    .service-list {
+      display: grid;
+      gap: 8px;
+    }
+    @media (max-width: 980px) {
+      .hero-layout,
+      .content-grid {
+        grid-template-columns: 1fr;
+      }
+      .sidebar-stack {
+        order: -1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    {% include "_app_nav.html" %}
+
+    <section class="page-hero">
+      <div class="hero-layout">
+        <div class="hero-main">
+          <div class="page-kicker">{{ t("job.detail.kicker") }}</div>
+          <h1 class="page-title">
+            {% if job.url %}
+              <a class="title-link" href="{{ job.url }}" target="_blank" rel="noopener noreferrer">{{ job.title }}</a>
+            {% elif job.ba_url %}
+              <a class="title-link" href="{{ job.ba_url }}" target="_blank" rel="noopener noreferrer">{{ job.title }}</a>
+            {% else %}
+              {{ job.title }}
+            {% endif %}
+          </h1>
+          <div class="page-subtitle">{{ job.company }}{% if job.city %} - {{ job.city }}{% endif %}</div>
+          <div class="meta-pills">
+            {% if job.is_remote %}<span class="tag">{{ t("jobs.badge.remote") }}</span>{% endif %}
+            {% if job.pipeline_status %}
+              <span class="status-pill">{{ t("job.detail.pipeline.status") }}: {{ job.pipeline_status_label }}</span>
+            {% endif %}
+            {% if job.availability_status == "unavailable" %}
+              <span class="status-pill danger">{{ t("job.detail.availability.unavailable") }}</span>
+            {% elif job.availability_status == "available" %}
+              <span class="status-pill ok">{{ t("job.detail.availability.available") }}</span>
+            {% endif %}
+            {% if job.score is not none %}
+              <span class="meta-pill">{{ t("job.detail.score") }}: {{ "%.1f"|format(job.score) }}</span>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="hero-side">
+          <div class="info-card next-action-card">
+            <div class="info-card-title">{{ t("job.detail.next_action.title") }}</div>
+            <div class="info-card-strong">{{ job.next_action_title }}</div>
+            <div class="muted small">{{ job.next_action_hint }}</div>
+          </div>
+
+          {% if job.submit_readiness_visible %}
+            <div class="info-card {% if job.submit_ready %}ready{% elif job.submit_blocks %}blocked{% endif %}">
+              <div class="info-card-title">{{ t("job.detail.submit_ready.title") }}</div>
+              {% if job.submit_ready %}
+                <div class="info-card-strong">{{ t("job.detail.submit_ready.ready") }}</div>
+              {% elif job.submit_stage_pending %}
+                <div class="info-card-strong">{{ t("job.detail.submit_ready.stage_pending") }}</div>
+              {% else %}
+                <div class="info-card-strong">{{ t("job.detail.submit_ready.blocked") }}</div>
+              {% endif %}
+              {% if job.submit_blocks %}
+                <ul>
+                  {% for row in job.submit_blocks %}
+                    <li>{{ row }}</li>
+                  {% endfor %}
+                </ul>
+              {% elif job.submit_warnings %}
+                <ul>
+                  {% for row in job.submit_warnings %}
+                    <li>{{ row }}</li>
+                  {% endfor %}
+                </ul>
+              {% else %}
+                <div class="muted small">{{ t("job.detail.submit_ready.clean") }}</div>
+              {% endif %}
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </section>
+
+    {% if job.gate_error %}
+      <div class="inline-alert">{{ job.gate_error }}</div>
+    {% endif %}
+
+    <div class="content-grid">
+      <div class="main-stack">
+
+        <section class="panel description-panel">
+          <div class="description-header">
+            <h3>{{ t("job.detail.description") }}</h3>
+          </div>
+
+          {% if job.manual_desc_allowed %}
+            <div id="manualDescPanel" class="manual-description-panel" style="display:none;">
+              <form method="post" action="/jobs/{{ job.id }}/manual-description-save">
+                <input type="hidden" name="next" value="{{ request.full_path }}">
+                <textarea
+                  name="manual_full_text"
+                  placeholder="{{ t('job.detail.manual_desc.input') }}"
+                  required
+                ></textarea>
+                <div class="action-stack manual-save-row">
+                  <button type="submit" class="primary">{% if job.manual_desc_has_full %}{{ t("job.detail.manual_desc.resave") }}{% else %}{{ t("job.detail.manual_desc.save") }}{% endif %}</button>
+                </div>
+              </form>
+            </div>
+          {% endif %}
+
+          {% if job.description %}
+            <pre id="jobDescriptionText" class="pretty-pre">{{ job.description }}</pre>
+          {% else %}
+            <div class="muted">{{ t("job.detail.description.empty") }}</div>
+          {% endif %}
+        </section>
+      </div>
+
+      <aside class="sidebar-stack">
+        <section class="panel action-panel">
+          <div class="section-header">
+            <div class="section-title">{{ t("pipeline.th.actions") }}</div>
+          </div>
+
+          <div class="action-group">
+            <div class="action-stack">
+              {% if job.pipeline_has_draft %}
+                <form method="get" action="/applications/drafts/{{ job.id }}">
+                  <button type="submit" title="{{ t('job.detail.pipeline.action.open_workbench') }}">{{ t("job.detail.pipeline.action.open_workbench") }}</button>
+                </form>
+              {% endif %}
+
+              {% if job.pipeline_has_draft and job.pipeline_status in ("reviewed", "apply_in_progress") %}
+                <form method="get" action="/applications/final-review/{{ job.id }}">
+                  <button type="submit" class="primary" title="{{ t('final_review.open') }}">{{ t("final_review.open") }}</button>
+                </form>
+              {% endif %}
+
+              {% if job.pipeline_can_draft_ready and not job.pipeline_has_draft %}
+                <form method="post" action="/applications/drafts/{{ job.id }}/create">
+                  <input type="hidden" name="next" value="/applications/drafts/{{ job.id }}">
+                  <button type="submit" title="{{ t('job.detail.pipeline.action.create_draft') }}">{{ t("job.detail.pipeline.action.create_draft") }}</button>
+                </form>
+              {% endif %}
+
+              {% if job.job_can_enrich %}
+                {% set enrich_label = t("pipeline.actions.enrich") %}
+                {% set enrich_class = "" %}
+                {% if job.enrichment_status in ('ok', 'skipped_full_source') or (job.enrichment_text_len or 0) > 0 %}
+                  {% set enrich_label = t("jobs.badge.enriched") %}
+                  {% set enrich_class = "success" %}
+                {% elif job.enrichment_status in ('failed', 'blocked', 'too_short') or job.enrichment_error %}
+                  {% set enrich_label = t("pipeline.actions.enrich") %}
+                  {% set enrich_class = "danger" %}
+                {% endif %}
+                <form method="post" action="/jobs/{{ job.id }}/enrich">
+                  <input type="hidden" name="next" value="{{ request.full_path }}">
+                  <button type="submit"{% if enrich_class %} class="{{ enrich_class }}"{% endif %} title="{{ t('pipeline.actions.enrich') }}">{{ enrich_label }}</button>
+                </form>
+              {% endif %}
+
+              {% if job.pipeline_status %}
+                {% if job.applied %}
+                  <form method="post" action="/jobs/{{ job.id }}/unapply">
+                    <input type="hidden" name="next" value="{{ request.full_path }}">
+                    <button type="submit" title="{{ t('jobs.actions.unapply') }}">{{ t("jobs.actions.unapply") }}</button>
+                  </form>
+                {% else %}
+                  {% if job.show_apply_override or job.show_apply_manual_override %}
+                    <form method="post" action="/jobs/{{ job.id }}/apply-manual" class="inline-form">
+                      <input type="hidden" name="next" value="{{ request.full_path }}">
+                      <input type="text" name="override_reason" placeholder="{{ t('pipeline.actions.reason') }}" />
+                      <select name="apply_channel" title="{{ t('apply.channel') }}">
+                        {% for channel in job.apply_channel_options %}
+                          <option value="{{ channel }}"{% if channel == job.apply_channel %} selected{% endif %}>{{ t("apply.channel." ~ channel) }}</option>
+                        {% endfor %}
+                      </select>
+                      <input type="text" name="apply_channel_detail" value="{{ job.apply_channel_detail }}" placeholder="{{ t('apply.channel_detail') }}" />
+                      <input type="text" name="user_note" value="{{ job.user_note }}" placeholder="{{ t('apply.user_note') }}" />
+                      <button type="submit" onclick="return confirm('{{ t('job.detail.pipeline.action.apply_manual.confirm') }}')" title="{{ t('job.detail.pipeline.action.apply_manual') }}">{{ t("job.detail.pipeline.action.apply_manual") }}</button>
+                    </form>
+                  {% else %}
+                    <button
+                      type="submit"
+                      form="jobApplyMetadataForm"
+                      formaction="/jobs/{{ job.id }}/apply-manual"
+                      title="{{ t('job.detail.pipeline.action.apply_manual') }}"
+                    >{{ t("job.detail.pipeline.action.apply_manual") }}</button>
+                  {% endif %}
+                {% endif %}
+              {% else %}
+                {% if job.applied %}
+                  <form method="post" action="/jobs/{{ job.id }}/unapply">
+                    <input type="hidden" name="next" value="{{ request.full_path }}">
+                    <button type="submit" title="{{ t('jobs.actions.unapply') }}">{{ t("jobs.actions.unapply") }}</button>
+                  </form>
+                {% endif %}
+                {% if not job.pipeline_add_blocked_manual_desc %}
+                  <form method="post" action="/applications/pipeline/add/{{ job.id }}">
+                    <input type="hidden" name="next" value="{{ request.full_path }}">
+                    <button
+                      type="submit"
+                      title="{{ t('jobs.tooltip.pipeline_add') }}"
+                    >{{ t("jobs.actions.add_pipeline") }}</button>
+                  </form>
+                {% endif %}
+                {% if job.manual_desc_allowed %}
+                  <button
+                    type="button"
+                    id="toggleManualDescBtn"
+                    data-open-label="{% if job.manual_desc_has_full %}{{ t('job.detail.manual_desc.edit') }}{% else %}{{ t('job.detail.manual_desc.title') }}{% endif %}"
+                    data-close-label="{{ t('jobs.actions.hide') }}"
+                    aria-expanded="false"
+                    title="{% if job.manual_desc_has_full %}{{ t('job.detail.manual_desc.edit') }}{% else %}{{ t('job.detail.manual_desc.title') }}{% endif %}"
+                  >{% if job.manual_desc_has_full %}{{ t("job.detail.manual_desc.edit") }}{% else %}{{ t("job.detail.manual_desc.title") }}{% endif %}</button>
+                {% endif %}
+              {% endif %}
+            </div>
+          </div>
+
+          {% if job.pipeline_has_draft and job.pipeline_status in ("reviewed", "apply_in_progress", "applied") %}
+            <div class="action-group">
+              <div class="pdf-inline">
+                <label for="jobPdfStyleSelect" class="muted small">{{ t("drafts.pdf_style") }}</label>
+                <select id="jobPdfStyleSelect">
+                  {% for style_key in pdf_style_options %}
+                    <option value="{{ style_key }}"{% if style_key == "ats" %} selected{% endif %}>{{ t("drafts.pdf_style." ~ style_key) }}</option>
+                  {% endfor %}
+                </select>
+                <a
+                  id="jobExportPdfLink"
+                  class="button-link"
+                  href="/applications/drafts/{{ job.id }}/export.pdf?section=resume&style=ats"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-export-base="/applications/drafts/{{ job.id }}/export.pdf?section=resume&style="
+                  title="{{ t('drafts.actions.export_pdf') }}"
+                >{{ t("drafts.actions.export_pdf") }}</a>
+              </div>
+            </div>
+          {% endif %}
+
+          <div class="action-group">
+            <div class="action-stack">
+              <form method="post" action="/jobs/{{ job.id }}/hide">
+                <input type="hidden" name="next" value="{{ back_url }}">
+                <button type="submit" title="{{ t('jobs.tooltip.hide') }}">{{ t("jobs.actions.hide") }}</button>
+              </form>
+              {% if not job.applied %}
+                <form method="post" action="/jobs/{{ job.id }}/delete" onsubmit="return confirm('{{ t('jobs.confirm.delete') }}')">
+                  <input type="hidden" name="next" value="{{ back_url }}">
+                  <button type="submit" class="danger" title="{{ t('jobs.tooltip.delete') }}">{{ t("jobs.actions.delete") }}</button>
+                </form>
+              {% endif %}
+              <form method="post" action="/jobs/{{ job.id }}/mark-unavailable" onsubmit="return confirm('{{ t('jobs.confirm.mark_unavailable') }}')">
+                <input type="hidden" name="next" value="{{ back_url }}">
+                <button type="submit" title="{{ t('jobs.tooltip.mark_unavailable') }}">{{ t("jobs.actions.mark_unavailable") }}</button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="section-header">
+            <div class="section-title" title="{{ t('job.detail.contact.tooltip') }}">{{ t("job.detail.contact.title") }}</div>
+          </div>
+          <form method="post" action="/jobs/{{ job.id }}/contact">
+            <input type="hidden" name="next" value="{{ request.full_path }}">
+            <div class="filters-grid" style="margin-top:8px;">
+              <input type="text" name="contact_name" value="{{ job.contact.name }}" placeholder="{{ t('job.detail.contact.name') }}" />
+              <input type="email" name="contact_email" value="{{ job.contact.email }}" placeholder="{{ t('job.detail.contact.email') }}" />
+              <input type="text" name="contact_phone" value="{{ job.contact.phone }}" placeholder="{{ t('job.detail.contact.phone') }}" />
+            </div>
+            <div class="action-stack" style="margin-top:8px;">
+              <button type="submit" title="{{ t('job.detail.contact.save') }}">{{ t("job.detail.contact.save") }}</button>
+            </div>
+          </form>
+        </section>
+
+        {% if job.company_history %}
+          <section class="panel">
+            <div class="section-header">
+              <div class="section-title">{{ t("company_history.title") }}</div>
+            </div>
+            <table class="company-history-table">
+              <thead>
+                <tr>
+                  <th>{{ t("company_history.th.job") }}</th>
+                  <th>{{ t("company_history.th.date") }}</th>
+                  <th>{{ t("company_history.th.status") }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in job.company_history %}
+                  <tr>
+                    <td><a href="/jobs/{{ row.job_id }}?back={{ request.full_path | urlencode }}">{{ row.title }}</a></td>
+                    <td>{{ row.applied_at_label }}</td>
+                    <td>{{ row.status_label }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </section>
+        {% endif %}
+
+        <section class="panel">
+          <details class="company-memory-fold">
+            <summary title="{{ t('company_profile.tooltip') }}">{{ t("company_profile.title") }}</summary>
+            <div class="company-memory-preview">
+              {% if job.company_profile.notes %}
+                <div>{{ job.company_profile.notes }}</div>
+              {% else %}
+                <div>{{ t("company_profile.empty") }}</div>
+              {% endif %}
+              {% if job.company_profile.aliases_text %}
+                <div>{{ t("company_profile.aliases") }}: {{ job.company_profile.aliases_text }}</div>
+              {% endif %}
+            </div>
+            <form method="post" action="/jobs/{{ job.id }}/company-profile" class="company-profile-form" style="margin-top:12px;">
+              <input type="hidden" name="next" value="{{ request.full_path }}">
+              <label>
+                <span class="fact-label">{{ t("company_profile.notes") }}</span>
+                <textarea name="company_notes" placeholder="{{ t('company_profile.notes.placeholder') }}">{{ job.company_profile.notes }}</textarea>
+              </label>
+              <label>
+                <span class="fact-label">{{ t("company_profile.aliases") }}</span>
+                <textarea name="company_aliases" placeholder="{{ t('company_profile.aliases.placeholder') }}">{{ job.company_profile.aliases_text }}</textarea>
+              </label>
+              <div class="action-stack">
+                <button type="submit" title="{{ t('company_profile.save') }}">{{ t("company_profile.save") }}</button>
+              </div>
+            </form>
+          </details>
+        </section>
+
+        <section class="panel">
+          <div class="section-header">
+            <div class="section-title" title="{{ t('job.detail.basic.tooltip') }}">{{ t("job.detail.basic.title") }}</div>
+          </div>
+          <div class="facts-list job-data-list">
+            <div class="fact-row">
+              <div class="fact-label">{{ t("job.detail.sources") }}</div>
+              {% if job.sources %}
+                <div class="sources-inline">
+                  {% for s in job.sources %}
+                    {% if s.url %}
+                      <a class="job-source-link" href="{{ s.url }}" target="_blank" rel="noopener noreferrer">{{ source_name(s.source) }}</a>
+                    {% else %}
+                      <span>{{ source_name(s.source) }}</span>
+                    {% endif %}
+                    {% if not loop.last %}<span class="job-meta-divider" aria-hidden="true"></span>{% endif %}
+                  {% endfor %}
+                </div>
+              {% else %}
+                <div>{{ source_name(job.source) }}</div>
+              {% endif %}
+            </div>
+
+            {% if job.language_guess or job.seniority_guess %}
+              <div class="job-data-grid">
+                {% if job.language_guess %}
+                  <div class="fact-row">
+                    <div class="fact-label">{{ t("job.detail.language") }}</div>
+                    <div>{{ job.language_guess }}</div>
+                  </div>
+                {% endif %}
+                {% if job.seniority_guess %}
+                  <div class="fact-row">
+                    <div class="fact-label">{{ t("job.detail.seniority") }}</div>
+                    <div>{{ job.seniority_guess }}</div>
+                  </div>
+                {% endif %}
+              </div>
+            {% endif %}
+
+            {% if job.pipeline_status and not job.applied and not job.show_apply_override and not job.show_apply_manual_override %}
+              <div class="fact-row">
+                <details>
+                  <summary class="fact-label">{{ t("apply.metadata.summary") }}</summary>
+                  <form id="jobApplyMetadataForm" method="post" action="/jobs/{{ job.id }}/apply-metadata">
+                    <input type="hidden" name="next" value="{{ request.full_path }}">
+                    <div class="filters-grid" style="margin-top:8px;">
+                      <select name="apply_channel" title="{{ t('apply.channel') }}">
+                        {% for channel in job.apply_channel_options %}
+                          <option value="{{ channel }}"{% if channel == job.apply_channel %} selected{% endif %}>{{ t("apply.channel." ~ channel) }}</option>
+                        {% endfor %}
+                      </select>
+                      <input type="text" name="apply_channel_detail" value="{{ job.apply_channel_detail }}" placeholder="{{ t('apply.channel_detail') }}" />
+                      <input type="text" name="user_note" value="{{ job.user_note }}" placeholder="{{ t('apply.user_note') }}" />
+                    </div>
+                    <div class="action-stack" style="margin-top:8px;">
+                      <button type="submit" title="{{ t('apply.metadata.save') }}">{{ t("apply.metadata.save") }}</button>
+                    </div>
+                  </form>
+                </details>
+              </div>
+            {% endif %}
+
+            {% if related_cities and (related_cities|length > 1) %}
+              <div class="fact-row">
+                <div class="fact-label">{{ t("job.detail.variants") }}</div>
+                <div class="city-variants-inline">
+                  {% for city in related_cities %}
+                    {% if city.url %}
+                      <a href="{{ city.url }}" target="_blank" rel="noopener noreferrer" title="{{ source_name(city.source) }}">{{ city.city }}</a>
+                    {% else %}
+                      <span title="{{ source_name(city.source) }}">{{ city.city }}</span>
+                    {% endif %}{% if not loop.last %}, {% endif %}
+                  {% endfor %}
+                </div>
+              </div>
+            {% endif %}
+
+            {% if job.tags %}
+              <details class="job-data-tags">
+                <summary class="fact-label">{{ t("job.detail.tags") }}</summary>
+                <div class="meta-pills">
+                  {% for t in job.tags %}
+                    <span class="tag">{{ t }}</span>
+                  {% endfor %}
+                </div>
+              </details>
+            {% endif %}
+          </div>
+        </section>
+
+        <section class="panel">
+          <details class="compact-edit-panel">
+            <summary title="{{ t('job.detail.edit.tooltip') }}">{{ t("job.detail.edit.title") }}</summary>
+            <form method="post" action="/jobs/{{ job.id }}/edit" class="job-edit-form">
+              <input type="hidden" name="next" value="{{ request.full_path }}">
+              <label class="field-stack">
+                <span class="fact-label">{{ t("job.detail.edit.field.title") }}</span>
+                <input type="text" name="title" value="{{ job.title }}" required>
+              </label>
+              <label class="field-stack">
+                <span class="fact-label">{{ t("job.detail.edit.field.company") }}</span>
+                <input type="text" name="company_name" value="{{ job.company }}" required>
+              </label>
+              <div class="filters-grid">
+                <label class="field-stack">
+                  <span class="fact-label">{{ t("job.detail.edit.field.city") }}</span>
+                  <input type="text" name="company_city" value="{{ job.city }}">
+                </label>
+              </div>
+              <label class="field-stack">
+                <span class="fact-label">{{ t("job.detail.edit.field.url") }}</span>
+                <input type="url" name="url" value="{{ job.url }}">
+              </label>
+              <label class="checkbox-row">
+                <input type="checkbox" name="is_remote" value="1" {% if job.is_remote %}checked{% endif %}>
+                {{ t("jobs.badge.remote") }}
+              </label>
+              <div class="action-stack">
+                <button type="submit">{{ t("job.detail.edit.save") }}</button>
+              </div>
+            </form>
+          </details>
+        </section>
+
+        <section class="panel">
+          <details class="enrichment-fold" id="job-enrichment-details">
+            <summary title="{{ t('job.detail.enrichment.tooltip') }}">
+              <span>{{ t("job.detail.enrichment.title") }}</span>
+              <span class="enrichment-summary-badge {{ job.enrichment_summary.tone }}">{{ t("job.detail.enrichment.summary." ~ job.enrichment_summary.key) }}</span>
+            </summary>
+            <div class="service-list muted small" style="margin-top:12px;">
+              {% if job.score_breakdown %}
+                <div><strong>{{ t("jobs.score") }}:</strong> {{ job.score_breakdown }}</div>
+              {% endif %}
+              {% if job.pipeline_status_reason %}
+                <div><strong>{{ t("pipeline.actions.reason") }}:</strong> {{ job.pipeline_status_reason }}</div>
+              {% endif %}
+              <div><strong>{{ t("job.detail.enrichment.status") }}:</strong> {{ job.enrichment_status or "--" }}</div>
+              <div><strong>{{ t("job.detail.enrichment.source") }}:</strong> {{ job.enrichment_source or "--" }}</div>
+              <div><strong>{{ t("job.detail.availability.title") }}:</strong> {{ job.availability_status or "--" }}</div>
+              <div><strong>{{ t("job.detail.availability.checked_at") }}:</strong> {{ job.availability_checked_at or "--" }}</div>
+              <div><strong>{{ t("job.detail.availability.error") }}:</strong> {{ job.availability_error or "--" }}</div>
+              <div>
+                <strong>{{ t("job.detail.enrichment.url") }}:</strong>
+                {% if job.enrichment_url %}
+                  <a href="{{ job.enrichment_url }}" target="_blank" rel="noopener noreferrer">{{ t("job.detail.open_source") }}</a>
+                {% else %}
+                  --
+                {% endif %}
+              </div>
+              <div><strong>{{ t("job.detail.enrichment.text_len") }}:</strong> {% if job.enrichment_text_len %}{{ job.enrichment_text_len }} {{ t("job.detail.enrichment.chars") }}{% else %}--{% endif %}</div>
+              <div><strong>{{ t("job.detail.enrichment.html_len") }}:</strong> {% if job.enrichment_html_len %}{{ job.enrichment_html_len }} {{ t("job.detail.enrichment.chars") }}{% else %}--{% endif %}</div>
+              <div><strong>{{ t("job.detail.enrichment.at") }}:</strong> {{ job.enriched_at or "--" }}</div>
+              <div><strong>{{ t("job.detail.enrichment.error") }}:</strong> {{ job.enrichment_error or "--" }}</div>
+            </div>
+          </details>
+        </section>
+
+        <section class="panel">
+          <div class="section-header">
+            <div class="section-title">{{ t("jobs.last_update") }}</div>
+          </div>
+          <div class="time-list muted small">
+            <div>{{ t("job.detail.published") }}: {{ job.published_at }}</div>
+            <div>{{ t("job.detail.first_seen") }}: {{ job.first_seen_at }}</div>
+            <div>{{ t("job.detail.last_seen") }}: {{ job.last_seen_at }}</div>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  {% include "_preserve_scroll_inline.html" %}
+  <script src="{{ asset_url('job_detail_page.js') }}"></script>
+</body>
+</html>

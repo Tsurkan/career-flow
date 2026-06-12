@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <title>{{ t("errors.404.title") }}</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 32px; }
+    .box { max-width: 640px; }
+    a { color: #1a73e8; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>{{ t("errors.404.title") }}</h2>
+    <p>{{ t("errors.404.text") }}</p>
+    <p><a href="/jobs">{{ t("errors.404.back") }}</a></p>
+  </div>
+  {% include "_preserve_scroll_inline.html" %}
+</body>
+</html>
+

@@ -1,0 +1,70 @@
+{% macro list_group(title, items, item_class="") -%}
+  {% set rows = items if items is sequence and items is not string else [] %}
+  {% if rows %}
+    <section class="suggestion-group">
+      <h4>{{ title }}</h4>
+      <ul>
+        {% for item in rows %}
+          <li{% if item_class %} class="{{ item_class }}"{% endif %}>{{ item }}</li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+{%- endmacro %}
+
+{% macro action_rows_group(title, items, empty_text="", section_key="") -%}
+  {% set rows = items if items is sequence and items is not string else [] %}
+  <section class="suggestion-group{% if section_key == 'submit-readiness' %} suggestion-group-compact{% endif %}">
+    <h4>{{ title }}</h4>
+    {% if caller is defined %}
+      {{ caller() }}
+    {% endif %}
+    {% if rows %}
+      {% if section_key == 'submit-readiness' %}
+        <div class="readiness-lines">
+          {% for item in rows %}
+            <div class="readiness-line">{{ item.get("text") }}</div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="suggestion-groups">
+          {% for item in rows %}
+            <div class="action-item{% if item.get('is_done') %} action-item-done{% endif %}">
+              <div class="action-item-title"><strong>{{ item.get("text") }}</strong></div>
+              {% if item.get("hint") %}
+                <div class="muted action-item-meta">{{ item.get("hint") }}</div>
+              {% endif %}
+              <div class="mini-actions">
+                {% for option in item.get("options") or [] %}
+                  <button
+                    type="button"
+                    class="action-choice-btn{% if item.get('status') == option.get('status') %} active{% endif %}"
+                    data-action-key="{{ item.get('key') }}"
+                    data-action-kind="{{ item.get('kind') }}"
+                    data-action-text="{{ item.get('text') }}"
+                    data-action-status="{{ option.get('status') }}"
+                    data-action-question-id="{{ item.get('question_id') }}"
+                    data-action-subject-key="{{ item.get('subject_key') }}"
+                    data-action-save-to-profile="{{ 1 if item.get('save_to_profile') else 0 }}"
+                    title="{% if item.get('hint') %}{{ item.get('hint') }} {% endif %}{{ t('drafts.actions.choose', value=option.get('label')) }}"
+                  >{{ option.get("label") }}</button>
+                {% endfor %}
+              </div>
+              {% if item.get("status_label") or item.get("recommended_status_label") %}
+                <div class="muted inline-note">
+                  {% if item.get("status_label") %}
+                    {{ t("drafts.actions.current") }}: {{ item.get("status_label") }}
+                  {% elif item.get("recommended_status_label") %}
+                    {{ t("drafts.actions.recommended") }}: {{ item.get("recommended_status_label") }}
+                  {% endif %}
+                </div>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% else %}
+      <div class="muted">{{ empty_text }}</div>
+    {% endif %}
+  </section>
+{%- endmacro %}

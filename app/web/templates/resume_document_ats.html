@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <title>{{ document_title or model.name or "Resume" }}</title>
+  <style>
+    {{ resume_pdf_font_face_css|default("", true)|safe }}
+
+    @page {
+      size: A4;
+      margin: 13mm 15mm 15mm;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      color: #1f2933;
+      font-family: "JobHuntATS", "Arial", "Liberation Sans", sans-serif;
+      font-size: 9.7pt;
+      line-height: 1.42;
+      background: #ffffff;
+      hyphens: manual;
+      orphans: 3;
+      widows: 3;
+    }
+
+    body {
+      padding: 0;
+    }
+
+    .ats-page {
+      width: 100%;
+    }
+
+    .ats-header {
+      padding-bottom: 2px;
+      margin-bottom: 15px;
+    }
+
+    .ats-name {
+      margin: 0;
+      font-size: 21pt;
+      line-height: 1.02;
+      font-weight: 700;
+      color: #111827;
+    }
+
+    .ats-role {
+      margin: 6.5px 0 0;
+      font-size: 12.2pt;
+      line-height: 1.18;
+      font-weight: 700;
+      color: #243b53;
+    }
+
+    .ats-contact {
+      margin: 7.5px 0 0;
+      font-size: 9.4pt;
+      line-height: 1.35;
+      color: #3e4c59;
+      overflow-wrap: anywhere;
+    }
+
+    .ats-contact-label {
+      color: #243b53;
+      font-weight: 700;
+    }
+
+    .ats-contact-value {
+      color: #3e4c59;
+      font-weight: 400;
+    }
+
+    .ats-contact-separator {
+      color: #829ab1;
+      font-weight: 400;
+    }
+
+    .ats-section {
+      margin: 0 0 13px;
+      break-inside: auto;
+    }
+
+    .ats-section + .ats-section {
+      margin-top: 4px;
+    }
+
+    .ats-section-title {
+      margin: 0 0 7px;
+      padding-bottom: 3.5px;
+      border-bottom: 1.15px solid #9fb3c8;
+      font-size: 11.35pt;
+      line-height: 1.16;
+      font-weight: 700;
+      color: #111827;
+      break-after: avoid;
+    }
+
+    .ats-paragraph {
+      margin: 0;
+      white-space: pre-line;
+      overflow-wrap: anywhere;
+    }
+
+    .ats-skill-line {
+      margin: 0;
+      overflow-wrap: normal;
+    }
+
+    .ats-skill {
+      white-space: nowrap;
+    }
+
+    .ats-skill-separator {
+      color: #52606d;
+    }
+
+    .ats-list {
+      margin: 0;
+      padding-left: 0;
+      list-style: none;
+    }
+
+    .ats-list li {
+      margin: 0 0 2.5px;
+      padding-left: 10px;
+      text-indent: -10px;
+      break-inside: avoid;
+      overflow-wrap: anywhere;
+    }
+
+    .ats-list-prefix {
+      color: #9fb3c8;
+      font-weight: 700;
+    }
+
+    .ats-entry {
+      margin: 0 0 8.5px;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+
+    .ats-entry-head {
+      margin: 0;
+      font-size: 9.7pt;
+      line-height: 1.32;
+      break-after: avoid;
+      overflow-wrap: anywhere;
+    }
+
+    .ats-entry-title {
+      font-weight: 700;
+      color: #111827;
+    }
+
+    .ats-entry-date {
+      font-weight: 700;
+      color: #334e68;
+    }
+
+    .ats-entry-org {
+      color: #52606d;
+      font-weight: 400;
+    }
+
+    .ats-link {
+      color: #1f4e79;
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  {% macro render_segments(segments) -%}
+    {%- for segment in segments or [] -%}
+      {%- if segment.href -%}<a class="ats-link" href="{{ segment.href }}">{{ segment.text }}</a>{%- else -%}{{ segment.text }}{%- endif -%}
+    {%- endfor -%}
+  {%- endmacro %}
+
+  <main class="ats-page">
+    <header class="ats-header">
+      <h1 class="ats-name">{{ model.name }}</h1>
+      {% if model.role %}
+        <p class="ats-role">{{ model.role }}</p>
+      {% endif %}
+      {% if model.ats_contact_items %}
+        <p class="ats-contact">
+          {% for item in model.ats_contact_items %}
+            {% set parts = item.split(":", 1) %}
+            {% if parts|length == 2 %}
+              {% set contact_label = parts[0].strip() %}
+              {% set contact_value = parts[1].strip() %}
+              {% set contact_label_low = contact_label.lower() %}
+              {% set contact_href = "" %}
+              {% if "mail" in contact_label_low %}
+                {% set contact_href = "mailto:" ~ contact_value %}
+              {% elif contact_label_low == "telefon" %}
+                {% set contact_href = "tel:" ~ contact_value|replace(" ", "")|replace("-", "")|replace("/", "") %}
+              {% endif %}
+              <span class="ats-contact-label">{{ parts[0] }}:</span>
+              <span class="ats-contact-value">{% if contact_href %}<a class="ats-link" href="{{ contact_href }}">{{ contact_value }}</a>{% else %}{{ contact_value }}{% endif %}</span>
+            {% else %}
+              <span class="ats-contact-value">{{ item }}</span>
+            {% endif %}
+            {% if not loop.last %}<span class="ats-contact-separator"> | </span>{% endif %}
+          {% endfor %}
+        </p>
+      {% endif %}
+    </header>
+
+    {% for block in model.ordered_blocks or [] %}
+      <section class="ats-section">
+        <h2 class="ats-section-title">{{ block.title }}</h2>
+        {% if block.kind == "paragraph" %}
+          {% if block.section == "skills" and block.list_items %}
+            <p class="ats-skill-line">
+              {% for item in block.list_items %}
+                <span class="ats-skill">{{ item }}</span>{% if not loop.last %}<span class="ats-skill-separator"> | </span>{% endif %}
+              {% endfor %}
+            </p>
+          {% else %}
+            <p class="ats-paragraph">{{ render_segments(block.paragraph_segments or [{"text": block.paragraph_text, "href": ""}]) }}</p>
+          {% endif %}
+        {% elif block.kind == "timeline" %}
+          {% for item in block.timeline_items or [] %}
+            <article class="ats-entry">
+              <p class="ats-entry-head">
+                {% if item.date %}<span class="ats-entry-date">{{ item.date }}</span>{% endif %}
+                {% if item.title %}{% if item.date %} | {% endif %}<span class="ats-entry-title">{{ render_segments(item.title_segments or [{"text": item.title, "href": ""}]) }}</span>{% endif %}
+                {% if item.subtitle %} | <span class="ats-entry-org">{{ render_segments(item.subtitle_segments or [{"text": item.subtitle, "href": ""}]) }}</span>{% endif %}
+              </p>
+              {% if item.bullet_items %}
+                <ul class="ats-list">
+                  {% for bullet in item.bullet_items %}
+                    <li><span class="ats-list-prefix">- </span>{{ render_segments(bullet.segments) }}</li>
+                  {% endfor %}
+                </ul>
+              {% elif item.bullets %}
+                <ul class="ats-list">
+                  {% for bullet in item.bullets %}
+                    <li><span class="ats-list-prefix">- </span>{{ bullet }}</li>
+                  {% endfor %}
+                </ul>
+              {% endif %}
+            </article>
+          {% endfor %}
+        {% elif block.kind == "languages" %}
+          <ul class="ats-list">
+            {% for row in block.language_items or [] %}
+              <li><span class="ats-list-prefix">- </span>{{ row.name }}{% if row.level %} ({{ row.level }}){% endif %}</li>
+            {% endfor %}
+          </ul>
+        {% elif block.kind == "personal" %}
+          <ul class="ats-list">
+            {% for pair in block.personal_items or [] %}
+              <li><span class="ats-list-prefix">- </span>{% if pair.label %}<strong>{{ pair.label }}:</strong> {% endif %}{{ pair.value }}</li>
+            {% endfor %}
+          </ul>
+        {% elif block.section == "courses" and block.course_items %}
+          <ul class="ats-list">
+            {% for item in block.course_items or [] %}
+              <li><span class="ats-list-prefix">- </span>{{ render_segments(item.segments or [{"text": item.line1 ~ ((": " ~ item.line2) if item.line2 else ""), "href": ""}]) }}</li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <ul class="ats-list">
+            {% for segments in block.list_item_segments or [] %}
+              <li><span class="ats-list-prefix">- </span>{{ render_segments(segments) }}</li>
+            {% else %}
+              {% for item in block.list_items or [] %}
+                <li><span class="ats-list-prefix">- </span>{{ item }}</li>
+              {% endfor %}
+            {% endfor %}
+          </ul>
+        {% endif %}
+      </section>
+    {% endfor %}
+  </main>
+</body>
+</html>

@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{ t("jobcenter.title") }}</title>
+  {% include "_workspace_shell_css.html" %}
+  <style>
+    .jobcenter-register {
+      display: grid;
+      gap: 14px;
+    }
+    .jobcenter-register.panel {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      box-shadow: none;
+      backdrop-filter: none;
+    }
+    .jobcenter-hero-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .jobcenter-hero-actions form {
+      margin: 0;
+    }
+    #toggleManualPanel[hidden] {
+      display: none !important;
+    }
+    .manual-panel[hidden] {
+      display: none !important;
+    }
+    .manual-form {
+      display: grid;
+      gap: 14px;
+    }
+    .manual-grid {
+      display: grid;
+      gap: 12px;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    }
+    .manual-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .jobcenter-table .data-table th:nth-child(1),
+    .jobcenter-table .data-table td:nth-child(1) {
+      min-width: 76px;
+      white-space: nowrap;
+    }
+    .jobcenter-table .data-table td:nth-child(1) {
+      width: 76px;
+    }
+    .jobcenter-date-cell {
+      display: grid;
+      gap: 6px;
+      justify-items: center;
+    }
+    .jobcenter-date-cell input[type="date"] {
+      width: 132px;
+      max-width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+      font-size: 0.9rem;
+    }
+    .jobcenter-date-cell .queue-badge {
+      width: max-content;
+      max-width: 100%;
+      justify-self: center;
+    }
+    .jobcenter-table .data-table th:nth-child(2),
+    .jobcenter-table .data-table td:nth-child(2) {
+      min-width: 220px;
+    }
+    .jobcenter-table .data-table th:nth-child(3),
+    .jobcenter-table .data-table td:nth-child(3) {
+      min-width: 220px;
+    }
+    .jobcenter-table .data-table th:nth-child(4),
+    .jobcenter-table .data-table td:nth-child(4) {
+      min-width: 340px;
+    }
+    .jobcenter-table .data-table th:nth-child(5),
+    .jobcenter-table .data-table td:nth-child(5) {
+      min-width: 150px;
+    }
+    .jobcenter-table .data-table th:nth-child(6),
+    .jobcenter-table .data-table td:nth-child(6) {
+      min-width: 132px;
+    }
+    .company-head {
+      display: grid;
+      gap: 2px;
+    }
+    .cell-label {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+    .link-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      font-size: 0.92rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+    .link-row a {
+      color: inherit;
+      text-decoration: none;
+      border-bottom: 1px dotted #98a3ad;
+    }
+    .link-row a:hover {
+      color: var(--ink);
+      text-decoration: none;
+      border-bottom-color: #6e7a85;
+    }
+    .queue-badge {
+      margin-top: 6px;
+      padding: 3px 7px;
+      font-size: 0.74rem;
+      line-height: 1.1;
+    }
+    .queue-badge.new {
+      border-color: var(--status-waiting-line);
+      background: var(--status-waiting-bg);
+      color: var(--status-waiting-ink);
+    }
+    .queue-badge.changed {
+      border-color: var(--status-interview-line);
+      background: var(--status-interview-bg);
+      color: var(--status-interview-ink);
+    }
+    .jobcenter-row.returned td {
+      background: #f3ece8;
+      border-bottom-color: #d7bcb5;
+    }
+    .jobcenter-row.returned:hover td {
+      background: #eee3de;
+      border-bottom-color: #caa8a0;
+    }
+    .empty-state {
+      padding: 18px 14px !important;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    @media (max-width: 720px) {
+      .manual-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  {% set art_options = [
+    (1, t("jobcenter.art.1")),
+    (2, t("jobcenter.art.2")),
+    (3, t("jobcenter.art.3")),
+    (4, t("jobcenter.art.4"))
+  ] %}
+  {% set total_count = items|length %}
+  {% set changed_count = (items|selectattr("queue_reason", "equalto", "changed")|list)|length %}
+
+  {% macro render_snapshot_label(ergebnis) -%}
+    {% if not ergebnis %}{{ t("jobcenter.result.empty") }}
+    {% elif ergebnis == "reply" %}{{ t("jobcenter.result.reply") }}
+    {% elif ergebnis == "interview" %}{{ t("jobcenter.result.interview") }}
+    {% elif ergebnis == "offer" %}{{ t("jobcenter.result.offer") }}
+    {% elif ergebnis == "rejected" %}{{ t("jobcenter.result.rejected") }}
+    {% elif ergebnis == "follow_up_later" %}{{ t("jobcenter.result.follow_up_later") }}
+    {% else %}{{ ergebnis }}
+    {% endif %}
+  {%- endmacro %}
+
+  {% macro render_current_result_label(item) -%}
+    {% if item.ergebnis %}
+      {{ render_snapshot_label(item.ergebnis) }}
+    {% elif item.no_response %}
+      {{ t("jobcenter.result.no_response_short") }}
+    {% else %}
+      {{ t("jobcenter.result.none") }}
+    {% endif %}
+  {%- endmacro %}
+
+    <div class="app-shell">
+      {% include "_app_nav.html" %}
+
+    <section class="page-hero">
+      <div class="workspace-toolbar">
+        <div>
+          <div class="page-kicker">{{ t("jobcenter.header") }}</div>
+          <h1 class="page-title">{{ t("jobcenter.header") }}</h1>
+          <div class="page-subtitle">{{ t("jobcenter.subtitle") }}</div>
+        </div>
+      </div>
+      <div class="jobcenter-hero-actions">
+        <form method="post" action="/reports/history/create">
+          <button type="submit" class="primary">{{ t("jobcenter.actions.create_report") }}</button>
+        </form>
+        <a class="button-link" href="/reports/history">{{ t("jobcenter.actions.open_reports") }}</a>
+      </div>
+      <div class="meta-pills">
+        <span class="meta-pill">{{ t("jobcenter.meta.ready").format(count=total_count) }}</span>
+        <span class="soft-pill">{{ t("jobcenter.queue.changed") }}: {{ changed_count }}</span>
+      </div>
+    </section>
+
+    {% if notice %}
+      <section class="panel panel-muted notice-panel">
+        <div class="notice-lines">
+          <div class="section-title">{{ t("jobcenter.notice.title") }}</div>
+          <div class="table-note">{{ notice }}</div>
+        </div>
+      </section>
+    {% endif %}
+
+    <section class="panel panel-muted manual-panel" id="manualAddPanel"{% if not manual_panel_open %} hidden{% endif %}>
+      <div class="workspace-toolbar">
+        <div>
+          <div class="section-title">{{ t("jobcenter.add.title") }}</div>
+          <div class="section-subtitle">{{ t("jobcenter.manual.subtitle") }}</div>
+        </div>
+      </div>
+      <form method="post" action="/reports/add" class="manual-form">
+        <input type="hidden" name="next" value="/reports">
+
+        <div class="manual-grid">
+          <label class="field-stack">
+            <span class="cell-label">{{ t("jobcenter.th.date") }}</span>
+            <input type="date" name="bewerbungsdatum" value="{{ manual_form.bewerbungsdatum or now_date_iso or '' }}">
+          </label>
+          <label class="field-stack">
+            <span class="cell-label">{{ t("jobcenter.add.company") }}</span>
+            <input type="text" name="unternehmen_name" placeholder="{{ t('jobcenter.add.company') }}" value="{{ manual_form.unternehmen_name or '' }}">
+          </label>
+          <label class="field-stack">
+            <span class="cell-label">{{ t("jobcenter.add.city") }}</span>
+            <input type="text" name="unternehmen_city" placeholder="{{ t('jobcenter.add.city') }}" value="{{ manual_form.unternehmen_city or '' }}">
+          </label>
+          <label class="field-stack">
+            <span class="cell-label">{{ t("jobcenter.add.vacancy") }}</span>
+            <input type="text" name="stellenbeschreibung_title" placeholder="{{ t('jobcenter.add.vacancy') }}" value="{{ manual_form.stellenbeschreibung_title or '' }}">
+          </label>
+          <label class="field-stack">
+            <span class="cell-label">{{ t("jobs.link") }}</span>
+            <input type="text" name="link" placeholder="{{ t('jobs.link') }}" value="{{ manual_form.link or '' }}">
+          </label>
+          <label class="field-stack">
+            <span class="cell-label">{{ t("jobcenter.input.name") }}</span>
+            <input type="text" name="ansprechpartner_name" placeholder="{{ t('jobcenter.input.name') }}" value="{{ manual_form.ansprechpartner_name or '' }}">
+          </label>
+          <label class="field-stack">
+            <span class="cell-label">{{ t("jobcenter.input.contact") }}</span>
+            <input type="text" name="ansprechpartner_kontakt" placeholder="{{ t('jobcenter.input.contact') }}" value="{{ manual_form.ansprechpartner_kontakt or '' }}">
+          </label>
+          <label class="field-stack">
+            <span class="cell-label">{{ t("jobcenter.th.application_type") }}</span>
+            <select name="art_der_bewerbung">
+              {% for val, label in art_options %}
+                <option value="{{ val }}"{% if (manual_form.art_der_bewerbung or '4') == (val|string) %} selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label class="field-stack">
+            <span class="cell-label">{{ t("jobcenter.th.result") }}</span>
+            <select name="ergebnis">
+              <option value=""{% if not manual_form.ergebnis %} selected{% endif %}>{{ t("jobcenter.result.none") }}</option>
+              <option value="reply"{% if manual_form.ergebnis == 'reply' %} selected{% endif %}>{{ t("jobcenter.result.reply") }}</option>
+              <option value="interview"{% if manual_form.ergebnis == 'interview' %} selected{% endif %}>{{ t("jobcenter.result.interview") }}</option>
+              <option value="offer"{% if manual_form.ergebnis == 'offer' %} selected{% endif %}>{{ t("jobcenter.result.offer") }}</option>
+              <option value="rejected"{% if manual_form.ergebnis == 'rejected' %} selected{% endif %}>{{ t("jobcenter.result.rejected") }}</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="manual-actions">
+          <button type="submit" class="primary">{{ t("jobcenter.input.save") }}</button>
+          <button type="button" id="cancelManualPanel">{{ t("jobcenter.add.cancel") }}</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel jobcenter-register">
+      <div class="workspace-toolbar">
+        <button
+          type="button"
+          id="toggleManualPanel"
+          data-open-label="{{ t('jobcenter.manual.toggle') }}"
+          aria-expanded="{% if manual_panel_open %}true{% else %}false{% endif %}"
+          {% if manual_panel_open %}hidden{% endif %}
+        >{{ t("jobcenter.manual.toggle") }}</button>
+        <div></div>
+      </div>
+
+      <div class="table-shell working-table jobcenter-table">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>{{ t("jobcenter.th.date") }}</th>
+              <th>{{ t("jobcenter.th.company") }}</th>
+              <th>{{ t("jobcenter.th.contact") }}</th>
+              <th>{{ t("jobcenter.th.vacancy") }}</th>
+              <th>{{ t("jobcenter.th.application_type") }}</th>
+              <th>{{ t("jobcenter.th.result") }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if items %}
+              {% for a in items %}
+                <tr class="jobcenter-row {% if a.is_changed %}returned{% else %}new{% endif %}">
+                  <td>
+                    <form id="row-form-{{ a.id }}" method="post" action="/reports/update/{{ a.id }}" data-autosave="1"></form>
+                    <input type="hidden" name="next" form="row-form-{{ a.id }}" value="{{ request.full_path }}">
+                    <div class="jobcenter-date-cell">
+                      <input
+                        type="date"
+                        name="bewerbungsdatum"
+                        form="row-form-{{ a.id }}"
+                        value="{{ a.bewerbungsdatum_iso or '' }}"
+                        aria-label="{{ t('jobcenter.th.date') }}"
+                      >
+                      {% if a.is_changed %}
+                        <span
+                          class="status-pill queue-badge changed"
+                          title="{{ t('jobcenter.queue.delta').format(previous=render_snapshot_label(a.previous_ergebnis), current=render_current_result_label(a)) }}"
+                        >{{ t("jobcenter.queue.changed") }}</span>
+                      {% else %}
+                        <span class="status-pill queue-badge new">{{ t("jobcenter.queue.new") }}</span>
+                      {% endif %}
+                    </div>
+                  </td>
+                  <td>
+                    <div class="company-head">
+                      <strong>{{ a.unternehmen_name or "-" }}</strong>
+                      {% if a.unternehmen_city %}
+                        <span class="muted">{{ a.unternehmen_city }}</span>
+                      {% endif %}
+                    </div>
+                  </td>
+                  <td>
+                    <div class="field-stack compact">
+                      <input
+                        type="text"
+                        name="ansprechpartner_name"
+                        form="row-form-{{ a.id }}"
+                        placeholder="{{ t('jobcenter.input.name') }}"
+                        value="{{ a.ansprechpartner_name }}"
+                      >
+                      <input
+                        type="text"
+                        name="ansprechpartner_kontakt"
+                        form="row-form-{{ a.id }}"
+                        placeholder="{{ t('jobcenter.input.contact') }}"
+                        value="{{ a.ansprechpartner_kontaktdaten }}"
+                      >
+                    </div>
+                  </td>
+                  <td>
+                    <div class="job-line">
+                      <a class="vacancy-title-link" href="/jobs/{{ a.job_id }}?back={{ request.full_path | urlencode }}">{{ a.stellenbeschreibung_title or "-" }}</a>
+                    </div>
+                    <div class="link-row">
+                      <a href="/jobs/{{ a.job_id }}?back={{ request.full_path | urlencode }}">{{ t("jobcenter.vacancy.open_workspace") }}</a>
+                      {% if a.link %}
+                        <a href="{{ a.link }}" target="_blank" rel="noopener noreferrer">{{ t("jobcenter.vacancy.open_original") }}</a>
+                      {% endif %}
+                    </div>
+                  </td>
+                  <td>
+                    <select name="art_der_bewerbung" form="row-form-{{ a.id }}">
+                      {% for val, label in art_options %}
+                        <option value="{{ val }}" {% if a.art_der_bewerbung == val %}selected{% endif %}>{{ label }}</option>
+                      {% endfor %}
+                      {% if a.art_der_bewerbung and a.art_der_bewerbung not in [1, 2, 3, 4] %}
+                        <option value="{{ a.art_der_bewerbung }}" selected>{{ a.art_der_bewerbung }}</option>
+                      {% endif %}
+                    </select>
+                  </td>
+                  <td>
+                    <select name="ergebnis" form="row-form-{{ a.id }}" aria-label="{{ t('jobcenter.th.result') }}">
+                      <option value="" {% if not a.ergebnis %}selected{% endif %}>{{ t("jobcenter.result.none") }}</option>
+                      <option value="reply" {% if a.ergebnis == "reply" %}selected{% endif %}>{{ t("jobcenter.result.reply") }}</option>
+                      <option value="interview" {% if a.ergebnis == "interview" %}selected{% endif %}>{{ t("jobcenter.result.interview") }}</option>
+                      <option value="offer" {% if a.ergebnis == "offer" %}selected{% endif %}>{{ t("jobcenter.result.offer") }}</option>
+                      <option value="rejected" {% if a.ergebnis == "rejected" %}selected{% endif %}>{{ t("jobcenter.result.rejected") }}</option>
+                      {% if a.ergebnis and a.ergebnis not in ["reply", "interview", "offer", "rejected"] %}
+                        <option value="{{ a.ergebnis }}" selected>{{ t("jobcenter.result.follow_up_later") if a.ergebnis == "follow_up_later" else a.ergebnis }}</option>
+                      {% endif %}
+                    </select>
+                  </td>
+                </tr>
+              {% endfor %}
+            {% else %}
+              <tr>
+                <td colspan="6" class="empty-state">
+                  {{ t("jobcenter.empty") }}
+                </td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script src="{{ asset_url('jobcenter_page.js') }}"></script>
+  {% include "_preserve_scroll_inline.html" %}
+</body>
+</html>

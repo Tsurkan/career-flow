@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{ t("pipeline.title") }}</title>
+  {% include "_workspace_shell_css.html" %}
+  <style>
+    .manual-inline-form {
+      display:none;
+      margin-top:12px;
+    }
+    .filters-grid {
+      display:grid;
+      gap:10px;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      align-items:end;
+    }
+    .job-cell {
+      min-width: 360px;
+    }
+    .job-main {
+      display:grid;
+      gap:8px;
+      grid-template-columns:auto minmax(0, 1fr);
+      align-items:start;
+    }
+    .job-main-body {
+      min-width:0;
+      display:grid;
+      gap:6px;
+    }
+    .job-main-body .meta-pills {
+      margin-top: 2px;
+    }
+    .table-actions-cell {
+      min-width: 240px;
+    }
+    .table-status-cell {
+      width: 180px;
+    }
+    .section-header { margin-bottom:4px; }
+    .pipeline-toolbar-actions {
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+      align-items:center;
+      margin-top:8px;
+    }
+    .filters-grid {
+      padding: 14px;
+      border: 1px solid #c7ccd2;
+      border-radius: 14px;
+      background: #f7f7f8;
+    }
+    .pipeline-filter-grid {
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+    }
+    .list-shell {
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+    }
+    .pipeline-table .data-table th,
+    .pipeline-table .data-table td {
+      padding-top: 10px;
+      padding-bottom: 10px;
+    }
+    .pipeline-table .data-table tbody td {
+      border-left: 0;
+      border-bottom: 1px solid #c2c8ce;
+      box-shadow: none;
+    }
+    .pipeline-table .data-table tbody td:first-child,
+    .pipeline-table .data-table tbody td:last-child {
+      border-radius: 0;
+    }
+    .pipeline-table .data-table tbody tr:hover td:not(:first-child) {
+      border-right-color: #c3cbd2;
+    }
+    .pipeline-table .data-table th:nth-child(2),
+    .pipeline-table .data-table td:nth-child(2) {
+      background-clip: padding-box;
+    }
+    .updated-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: #eef0f2;
+      color: #5f6973;
+      font-size: 0.78rem;
+      font-weight: 600;
+      width: fit-content;
+    }
+    .status-badge-strong {
+      display:inline-flex;
+      align-items:center;
+      padding:4px 10px;
+      border-radius:999px;
+      font-size:0.82rem;
+      font-weight:700;
+      letter-spacing:0.01em;
+      border:1px solid transparent;
+      width:fit-content;
+    }
+    .status-new { background:#e9ecef; color:#495057; border-color:#cfd4da; }
+    .status-enriched { background:#e1ece8; color:#315649; border-color:#bad0c7; }
+    .status-draft-ready { background:#dfe7ec; color:#354c5d; border-color:#bcc8d2; }
+    .status-reviewed { background:#f3e6cc; color:#7a5922; border-color:#dcc396; }
+    .status-apply-progress { background:#f0d9b8; color:#7a4d14; border-color:#d7b27a; }
+    .status-applied { background:#dcefdc; color:#285e28; border-color:#b7d9b7; }
+    .status-failed,
+    .status-skipped { background:#f3d7d6; color:#8c2f2f; border-color:#ddb1b0; }
+    .job-source-line {
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+      align-items:center;
+      color:var(--muted);
+      font-size:0.92rem;
+    }
+    .job-source-separator {
+      color:#9aa3ab;
+    }
+    .signals-list {
+      display:flex;
+      gap:6px;
+      flex-wrap:wrap;
+      align-items:flex-start;
+    }
+    .signal-pill {
+      display:inline-flex;
+      align-items:center;
+      padding:4px 9px;
+      border-radius:999px;
+      font-size:0.8rem;
+      font-weight:600;
+      border:1px solid transparent;
+      line-height:1.2;
+    }
+    .signal-pill.ok {
+      background:#dcefdc;
+      border-color:#b7d9b7;
+      color:#285e28;
+    }
+    .signal-pill.warn {
+      background:#f0dfc2;
+      border-color:#d7be90;
+      color:#76531c;
+    }
+    .signal-pill.danger {
+      background:#f3d7d6;
+      border-color:#ddb1b0;
+      color:#8c2f2f;
+    }
+    .signal-pill.neutral {
+      background:#e5e7ea;
+      border-color:#c7ccd2;
+      color:#626c76;
+    }
+    .signal-details {
+      display:grid;
+      gap:6px;
+    }
+    .signal-details summary {
+      cursor:pointer;
+      list-style:none;
+      width:fit-content;
+    }
+    .signal-details summary::-webkit-details-marker {
+      display:none;
+    }
+    .mini-table-wrap {
+      width:min(520px, 78vw);
+      overflow-x:auto;
+      border:1px solid #c7ccd2;
+      border-radius:8px;
+      background:#fff;
+    }
+    .mini-table {
+      width:100%;
+      border-collapse:collapse;
+      font-size:0.82rem;
+    }
+    .mini-table th,
+    .mini-table td {
+      padding:6px 8px;
+      border-bottom:1px solid #e1e5e8;
+      text-align:left;
+      vertical-align:top;
+    }
+    .mini-table tr:last-child td {
+      border-bottom:0;
+    }
+    .hidden-enrich-form {
+      display:none;
+    }
+    .pipeline-filter-toggle {
+      font-weight: 500 !important;
+    }
+    .pipeline-filters-popover {
+      margin-top: 8px;
+      width: 100%;
+      box-sizing: border-box;
+      padding: 14px;
+      border: 1px solid #c7ccd2;
+      border-radius: 14px;
+      background: #f7f7f8;
+      box-shadow: none;
+    }
+    .pipeline-filters-popover[hidden] {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    {% include "_app_nav.html" %}
+
+    <section class="page-hero">
+      <div class="page-kicker">{{ t("pipeline.kicker") }}</div>
+      <h1 class="page-title">{{ t("pipeline.header") }}</h1>
+      <div class="page-subtitle">{{ t("pipeline.subtitle") }}</div>
+      <div class="count-line">
+        <span class="status-pill" id="pipeline-count" data-count="{{ items_total }}">{{ t("pipeline.count") }}: {{ items_total }}</span>
+        {% if sla_due_count %}
+          <span class="soft-pill">{{ t("pipeline.sla.count", count=sla_due_count) }}</span>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="panel">
+      {% set base_q = [] %}
+      {% if status_filter %}{% set _ = base_q.append('status=' ~ status_filter) %}{% endif %}
+      {% if source_filter %}{% set _ = base_q.append('source=' ~ source_filter) %}{% endif %}
+      {% if date_from %}{% set _ = base_q.append('date_from=' ~ date_from) %}{% endif %}
+      {% if date_to %}{% set _ = base_q.append('date_to=' ~ date_to) %}{% endif %}
+      {% if sort_by %}{% set _ = base_q.append('sort_by=' ~ sort_by) %}{% endif %}
+      {% if sort_dir %}{% set _ = base_q.append('sort_dir=' ~ sort_dir) %}{% endif %}
+      {% set base_query = base_q|join('&') %}
+
+      {% from "_pagination.html" import pagination_block with context %}
+      {% macro pipeline_page_url(page_value) -%}
+        /applications/pipeline?{% if base_query %}{{ base_query }}&{% endif %}page={{ page_value }}
+      {%- endmacro %}
+
+        <div class="section-header">
+          <div class="pipeline-toolbar-actions">
+            <button type="button" id="toggleManualRow" title="{{ t('pipeline.manual.open') }}" aria-label="{{ t('pipeline.manual.title') }}" data-open-title="{{ t('pipeline.manual.open') }}" data-close-title="{{ t('pipeline.manual.close') }}">Добавить</button>
+            <button type="button" id="enrichAllBtn" title="{{ t('pipeline.actions.enrich_all.title') }}">{{ t("pipeline.actions.enrich_all") }}</button>
+            <button type="button" id="togglePipelineFilters" class="pipeline-filter-toggle" title="{{ t('pipeline.filter.toggle') }}" aria-expanded="false" aria-controls="pipelineFiltersPanel">{{ t("pipeline.section.filters") }}</button>
+          </div>
+          <div class="pipeline-filters-popover" id="pipelineFiltersPanel" hidden>
+            <form method="get" action="/applications/pipeline" id="pipelineFiltersForm">
+              <input type="hidden" name="page" value="1">
+              <input type="hidden" name="sort_by" value="{{ sort_by }}">
+              <input type="hidden" name="sort_dir" value="{{ sort_dir }}">
+              <div class="filters-grid pipeline-filter-grid">
+                <label>
+                  <div class="muted small">{{ t("pipeline.filter.status") }}</div>
+                  <select name="status">
+                    <option value="">{{ t("pipeline.filter.all") }}</option>
+                    {% for opt in status_options %}
+                      <option value="{{ opt.key }}" {% if status_filter == opt.key %}selected{% endif %}>{{ opt.label }}</option>
+                    {% endfor %}
+                  </select>
+                </label>
+                <label>
+                  <div class="muted small">{{ t("pipeline.filter.source") }}</div>
+                  <select name="source">
+                    <option value="">{{ t("pipeline.filter.all") }}</option>
+                    {% for src in available_sources %}
+                      <option value="{{ src }}" {% if source_filter == src %}selected{% endif %}>{{ source_name(src) }}</option>
+                    {% endfor %}
+                  </select>
+                </label>
+                <label>
+                  <div class="muted small">{{ t("pipeline.filter.date_from") }}</div>
+                  <input type="date" name="date_from" value="{{ date_from }}">
+                </label>
+                <label>
+                  <div class="muted small">{{ t("pipeline.filter.date_to") }}</div>
+                  <input type="date" name="date_to" value="{{ date_to }}">
+                </label>
+              </div>
+              <div class="filters-actions" style="margin-top:12px;">
+                <button type="submit" class="primary" title="{{ t('pipeline.filter.apply.title') }}">{{ t("pipeline.filter.apply") }}</button>
+                <a class="button-link" id="pipelineFiltersReset" href="/applications/pipeline" title="{{ t('pipeline.filter.reset.title') }}">{{ t("pipeline.filter.reset") }}</a>
+              </div>
+            </form>
+          </div>
+      </div>
+
+      <div class="list-shell" id="pipeline-list-top">
+        <div class="muted small" id="enrichAllSummary" style="margin-bottom:0;"></div>
+
+        {{ pagination_block(page, total_pages, page_links, pipeline_page_url, "pipeline-list-top") }}
+
+        <div id="manual-inline-form" class="manual-inline-form">
+          <form id="manual-row-form" method="post" action="/applications/pipeline/add-manual" class="panel" style="padding:12px 14px; box-shadow:none;">
+            <input type="hidden" name="next" value="{{ request.full_path }}">
+            <div class="section-label">{{ t("pipeline.manual.title") }}</div>
+            <div class="filters-grid">
+              <input type="text" name="company" placeholder="{{ t('pipeline.manual.company') }}">
+              <input type="text" name="title" placeholder="{{ t('pipeline.manual.title_field') }}">
+              <input type="text" name="city" placeholder="{{ t('pipeline.manual.city') }}">
+              <input type="text" name="url" placeholder="{{ t('pipeline.manual.url') }}">
+            </div>
+            <div class="filters-actions" style="margin-top:12px;">
+              <button type="submit" class="primary" title="{{ t('pipeline.manual.add.title') }}">{{ t("pipeline.manual.add") }}</button>
+              <button type="button" id="cancelManualRow" class="danger" title="{{ t('pipeline.manual.close') }}">{{ t('jobcenter.add.cancel') }}</button>
+            </div>
+          </form>
+        </div>
+
+      {% macro sort_link(label, key) -%}
+        {% set next_dir = 'asc' if (sort_by != key or sort_dir == 'desc') else 'desc' %}
+        <a href="{{ url_for('applications_pipeline_page', status=status_filter, source=source_filter, date_from=date_from, date_to=date_to, sort_by=key, sort_dir=next_dir) }}">
+          {{ label }}
+          {% if sort_by == key %}
+            {{ '^' if sort_dir == 'asc' else 'v' }}
+          {% endif %}
+        </a>
+      {%- endmacro %}
+
+      <div class="table-shell working-table pipeline-table">
+          <table class="data-table">
+          <thead>
+            <tr>
+              <th>{{ sort_link(t("pipeline.th.updated"), "updated_at") }}</th>
+              <th class="vacancy-col-head">{{ sort_link(t("pipeline.th.job"), "title") }}</th>
+              <th>{{ t("pipeline.th.signals") }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in items %}
+              <tr>
+                <td class="table-status-cell">
+                  {% set status_class = "status-new" %}
+                  {% if item.status == "enriched" %}{% set status_class = "status-enriched" %}{% endif %}
+                  {% if item.status == "draft_ready" %}{% set status_class = "status-draft-ready" %}{% endif %}
+                  {% if item.status == "reviewed" %}{% set status_class = "status-reviewed" %}{% endif %}
+                  {% if item.status == "apply_in_progress" %}{% set status_class = "status-apply-progress" %}{% endif %}
+                  {% if item.status == "applied" %}{% set status_class = "status-applied" %}{% endif %}
+                  {% if item.status == "failed" %}{% set status_class = "status-failed" %}{% endif %}
+                  {% if item.status == "skipped" %}{% set status_class = "status-skipped" %}{% endif %}
+                  <div class="job-line">
+                    <span class="updated-badge">{{ item.updated_at_label }}</span>
+                    <span class="status-badge-strong {{ status_class }}">{{ item.status_label }}</span>
+                    {% if item.status_reason %}
+                      <span class="muted small">{{ item.status_reason }}</span>
+                    {% endif %}
+                  </div>
+                </td>
+                <td class="job-cell">
+                  <div class="job-main">
+                    <div>
+                      <form method="post" action="/applications/pipeline/{{ item.id }}/remove" data-skip-prompt="1">
+                        <input type="hidden" name="next" value="{{ request.full_path }}">
+                        <input type="hidden" name="reason" value="">
+                        <button type="submit" class="icon-btn danger" title="{{ t('pipeline.actions.skip.title') }}" aria-label="{{ t('pipeline.actions.skip') }}">&#10006;</button>
+                      </form>
+                    </div>
+                    <div class="job-main-body">
+                      <div class="job-line">
+                        <a class="vacancy-title-link" href="{{ item.primary_href }}?back={{ request.full_path | urlencode }}" target="_blank" rel="noopener noreferrer" title="{{ item.primary_title }}">{{ item.job.title }}</a>
+                        <div class="company-line">
+                          <span class="company-name">{{ item.job.company_name }}</span>
+                          {% if item.job.company_city %}
+                            <span class="company-separator">·</span>
+                            <span>{{ item.job.company_city }}</span>
+                          {% endif %}
+                        </div>
+                        <div class="job-source-line">
+                          <span>{{ source_name(item.job.source) }}</span>
+                          {% if item.job.url %}
+                            <span class="job-source-separator">|</span>
+                            <a class="job-source-link" href="{{ item.job.url }}" target="_blank" rel="noopener noreferrer">{{ t("jobs.link") }}</a>
+                          {% endif %}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+                <td class="table-actions-cell">
+                  <div class="signals-list">
+                    {% if item.status == "reviewed" %}
+                      <span class="signal-pill ok">{{ t("pipeline.signal.reviewed") }}</span>
+                    {% elif item.status == "draft_ready" %}
+                      <span class="signal-pill warn">{{ t("pipeline.signal.wait_review") }}</span>
+                    {% elif item.status == "apply_in_progress" %}
+                      <span class="signal-pill warn">{{ t("pipeline.signal.ready_to_apply") }}</span>
+                    {% elif item.status == "applied" %}
+                      <span class="signal-pill ok">{{ item.status_label }}</span>
+                    {% elif item.status in ["failed", "skipped"] %}
+                      <span class="signal-pill danger">{{ item.status_label }}</span>
+                    {% endif %}
+                    {% if item.has_draft %}
+                      <span class="signal-pill ok">{{ t("pipeline.signal.has_draft") }}</span>
+                    {% endif %}
+                    {% if item.pdf_ready %}
+                      <span class="signal-pill ok">{{ t("pipeline.signal.pdf_ready") }}</span>
+                    {% endif %}
+                    {% if item.apply_channel %}
+                      <span class="signal-pill neutral" title="{{ item.apply_channel_detail }}">{{ t("apply.channel." ~ item.apply_channel) }}</span>
+                    {% endif %}
+                    {% if item.user_note %}
+                      <span class="signal-pill neutral" title="{{ item.user_note }}">{{ t("apply.user_note") }}</span>
+                    {% endif %}
+                    {% if item.enrichment_done and item.status in ["new", "enriched"] and not item.has_draft %}
+                      <span class="signal-pill ok" data-enrich-signal="{{ item.id }}">{{ t("pipeline.signal.enriched") }}</span>
+                    {% elif item.enrichment_failed %}
+                      <span class="signal-pill danger" data-enrich-signal="{{ item.id }}">{{ t("pipeline.signal.enrich_error") }}</span>
+                    {% elif item.manual_description_needed %}
+                      <span class="signal-pill warn" data-enrich-signal="{{ item.id }}">{{ t("pipeline.signal.manual") }}</span>
+                    {% elif item.can_enrich %}
+                      <span class="signal-pill neutral" data-enrich-signal="{{ item.id }}">{{ t("pipeline.signal.waiting") }}</span>
+                    {% else %}
+                      <span class="signal-pill neutral" data-enrich-signal="{{ item.id }}">{{ t("pipeline.signal.unavailable") }}</span>
+                    {% endif %}
+                    {% if item.company_history_count %}
+                      <details class="signal-details">
+                        <summary class="signal-pill warn" title="{{ t('company_history.badge.title') }}">{{ t("company_history.badge", count=item.company_history_count) }}</summary>
+                        <div class="mini-table-wrap">
+                          <table class="mini-table">
+                            <thead>
+                              <tr>
+                                <th>{{ t("company_history.th.job") }}</th>
+                                <th>{{ t("company_history.th.date") }}</th>
+                                <th>{{ t("company_history.th.status") }}</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {% for row in item.company_history %}
+                                <tr>
+                                  <td><a href="/jobs/{{ row.job_id }}?back={{ request.full_path | urlencode }}">{{ row.title }}</a></td>
+                                  <td>{{ row.applied_at_label }}</td>
+                                  <td>{{ row.status_label }}</td>
+                                </tr>
+                              {% endfor %}
+                            </tbody>
+                          </table>
+                        </div>
+                      </details>
+                    {% endif %}
+                    {% if item.next_step_label %}
+                      <span class="signal-pill neutral">{{ t("pipeline.signal.next", value=item.next_step_label) }}</span>
+                    {% endif %}
+                    {% if item.sla.requires_action %}
+                      <span class="signal-pill warn" title="{{ item.next_step_label }}">{{ item.sla.label }}</span>
+                    {% endif %}
+                  </div>
+                  <form
+                    method="post"
+                    action="/applications/pipeline/{{ item.id }}/enrich"
+                    data-enrich-form="1"
+                    data-item-id="{{ item.id }}"
+                    class="hidden-enrich-form"
+                  >
+                    <input type="hidden" name="next" value="{{ request.full_path }}">
+                    <button
+                      type="submit"
+                      data-enrich-btn="1"
+                      class="{% if not item.can_enrich %}danger{% endif %}"
+                      {% if not item.can_enrich %}disabled{% endif %}
+                      title="{% if item.enrich_disabled_source %}{{ t('pipeline.enrich.disabled.source') }}{% elif item.enrichment_not_required %}{{ t('pipeline.enrich.not_required') }}{% elif item.can_enrich %}{{ t('pipeline.actions.enrich') }}{% elif item.status in ('applied','failed','skipped') %}{{ t('pipeline.enrich.disabled.terminal') }}{% else %}{{ t('pipeline.enrich.disabled.no_url') }}{% endif %}"
+                    >{{ t("pipeline.actions.enrich") }}</button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+          </table>
+        </div>
+
+        {% if not items %}
+          <p class="muted">{{ t("pipeline.empty") }}</p>
+        {% endif %}
+
+        {{ pagination_block(page, total_pages, page_links, pipeline_page_url, "pipeline-list-top") }}
+      </div>
+    </section>
+  </div>
+
+  <script
+    id="pipeline-page-config"
+    data-count-label="{{ t('pipeline.count') }}"
+    data-skip-prompt="{{ t('pipeline.skip.prompt') }}"
+    data-enrich-waiting="{{ t('pipeline.enrich.waiting') }}"
+    data-enrich-http-error="{{ t('pipeline.enrich.http_error') }}"
+    data-enrich-all-running="{{ t('pipeline.enrich.all.running') }}"
+    data-enrich-all-summary-prefix="{{ t('pipeline.enrich.all.summary.prefix') }}"
+    data-enrich-all-summary-total="{{ t('pipeline.enrich.all.summary.total') }}"
+    data-enrich-all-summary-ok="{{ t('pipeline.enrich.all.summary.ok') }}"
+    data-enrich-all-summary-failed="{{ t('pipeline.enrich.all.summary.failed') }}"
+    data-enrich-all-summary-blocked="{{ t('pipeline.enrich.all.summary.blocked') }}"
+    data-enrich-all-summary-skipped="{{ t('pipeline.enrich.all.summary.skipped') }}"
+    data-enrich-signal-ok="{{ t('pipeline.signal.enriched') }}"
+    data-enrich-signal-error="{{ t('pipeline.signal.enrich_error') }}"
+    data-enrich-signal-unavailable="{{ t('pipeline.signal.unavailable') }}"
+    data-filter-storage-key="pipeline_filters_v1"
+  ></script>
+  {% include "_preserve_scroll_inline.html" %}
+  <script src="{{ asset_url('applications_pipeline.js') }}"></script>
+</body>
+</html>

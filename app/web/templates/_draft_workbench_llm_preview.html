@@ -1,0 +1,14 @@
+{% from "_draft_workbench_macros.html" import list_group %}
+{% set llm_review = draft.llm_review or {} %}
+{% set preview = llm_review.preview or {} %}
+{% if preview.headline %}
+  <section class="suggestion-group">
+    <h4>{{ t("drafts.llm.preview.headline") }}</h4>
+    <div>{{ preview.headline }}</div>
+  </section>
+{% endif %}
+{{ list_group(t("drafts.llm.preview.blocked_claims"), preview.blocked_claims or []) }}
+{{ list_group(t("drafts.js.llm.preview.questions"), preview.questions or []) }}
+{{ list_group(t("drafts.llm.preview.growth"), preview.growth_plan or []) }}
+{{ list_group(t("drafts.llm.preview.documents"), preview.documents_plan or []) }}
+{{ list_group(t("drafts.js.llm.preview.validation_errors"), llm_review.validation_errors or []) }}

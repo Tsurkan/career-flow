@@ -1,0 +1,6 @@
+{% set resume_diff = (draft or {}).get("resume_diff") if draft else {} %}
+{% set has_builder_highlights = ((draft or {}).get("resume_view_builder_highlights")) %}
+{% set has_manual_highlights = ((draft or {}).get("resume_view_manual_highlights")) %}
+<div class="resume-view-box">
+  <div class="resume-view-content">{{ resume_view_html|safe }}</div>
+</div>

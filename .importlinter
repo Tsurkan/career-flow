@@ -1,0 +1,163 @@
+[importlinter]
+root_package = app
+
+[importlinter:contract:services_do_not_import_routes]
+name = Service Layer Must Not Import Route Layer
+type = forbidden
+source_modules =
+    app.services
+forbidden_modules =
+    app.web.routes
+
+[importlinter:contract:services_do_not_import_web_i18n]
+name = Service Layer Must Use Shared I18n
+type = forbidden
+source_modules =
+    app.services
+forbidden_modules =
+    app.web.i18n
+
+[importlinter:contract:models_do_not_import_service_or_web]
+name = Models Must Remain Persistence Only
+type = forbidden
+source_modules =
+    app.models
+forbidden_modules =
+    app.services
+    app.web
+
+[importlinter:contract:application_drafts_submodule_layers]
+name = Application Drafts Submodules Must Depend Downward
+type = layers
+layers =
+    app.services.application_drafts
+    app.services.application_drafts_pdf
+    app.services.application_drafts_resume
+    app.services.application_drafts_generation
+    app.services.application_drafts_llm
+    app.services.application_drafts_core
+
+[importlinter:contract:application_pipeline_submodule_layers]
+name = Application Pipeline Submodules Must Depend Downward
+type = layers
+layers =
+    app.services.application_pipeline
+    app.services.application_pipeline_listing
+    app.services.application_pipeline_enrichment
+    app.services.application_pipeline_core
+
+[importlinter:contract:draft_workbench_submodule_layers]
+name = Draft Workbench Submodules Must Depend Downward
+type = layers
+layers =
+    app.services.draft_workbench
+    app.services.draft_workbench_payload
+    app.services.draft_workbench_state
+
+[importlinter:contract:resume_builder_submodule_layers]
+name = Resume Builder Submodules Must Depend Downward
+type = layers
+layers =
+    app.services.resume_builder
+    app.services.resume_builder_promotion
+    app.services.resume_builder_imports
+    app.services.resume_builder_render
+    app.services.resume_builder_persistence
+    app.services.resume_builder_core
+
+[importlinter:contract:profile_resume_import_submodule_layers]
+name = Profile Resume Import Submodules Must Depend Downward
+type = layers
+layers =
+    app.services.profile_resume_import
+    app.services.profile_resume_import_pdf
+    app.services.profile_resume_import_parser
+    app.services.profile_resume_import_core
+
+[importlinter:contract:stats_submodule_layers]
+name = Stats Submodules Must Depend Downward
+type = layers
+layers =
+    app.services.stats
+    app.services.stats_aggregations
+    app.services.stats_queries
+
+[importlinter:contract:source_run_submodule_layers]
+name = Source Run Submodules Must Depend Downward
+type = layers
+layers =
+    app.services.source_run_control
+    app.services.source_run_state
+    app.services.source_run_history
+
+[importlinter:contract:jobs_views_submodule_layers]
+name = Jobs Views Submodules Must Depend Downward
+type = layers
+layers =
+    app.services.jobs
+    app.services.jobs_query_telemetry
+    app.services.jobs_listing_context
+    app.services.jobs_runtime_views
+    app.services.jobs_discovery_feed
+    app.services.jobs_workspace_views
+    app.services.job_detail_view
+
+[importlinter:contract:routes_do_not_import_internal_service_submodules]
+name = Routes Must Depend On Service Facades, Not Internal Submodules
+type = forbidden
+allow_indirect_imports = True
+source_modules =
+    app.web.routes
+forbidden_modules =
+    app.services.application_drafts_core
+    app.services.application_drafts_generation
+    app.services.application_drafts_llm
+    app.services.application_drafts_pdf
+    app.services.application_drafts_resume
+    app.services.application_pipeline_core
+    app.services.application_pipeline_enrichment
+    app.services.application_pipeline_listing
+    app.services.draft_workbench_payload
+    app.services.draft_workbench_state
+    app.services.profile_resume_import_core
+    app.services.profile_resume_import_parser
+    app.services.profile_resume_import_pdf
+    app.services.resume_builder_core
+    app.services.resume_builder_imports
+    app.services.resume_builder_render
+    app.services.resume_builder_persistence
+    app.services.stats_aggregations
+    app.services.stats_queries
+    app.services.source_run_state
+    app.services.source_run_history
+    app.services.jobs_listing_context
+    app.services.jobs_query_telemetry
+    app.services.jobs_runtime_views
+    app.services.jobs_discovery_feed
+    app.services.jobs_workspace_views
+    app.services.job_detail_view
+    app.services.jobs_actions
+    app.services.ingest_arbeitnow
+    app.services.ingest_ba
+    app.services.ingest_gmail
+    app.services.ingest_jobs
+    app.services.ingest_jooble
+    app.services.ingest_kleinanzeigen
+    app.services.ingest_orchestrator
+    app.services.runtime_filters
+    app.services.source_run_control
+    app.services.source_statuses
+
+[importlinter:contract:draft_consumers_do_not_import_internal_draft_modules]
+name = Draft Consumers Must Use Application Drafts Facades
+type = forbidden
+allow_indirect_imports = True
+source_modules =
+    app.services.application_submit_gate
+    app.services.draft_workbench
+forbidden_modules =
+    app.services.application_drafts_core
+    app.services.application_drafts_generation
+    app.services.application_drafts_llm
+    app.services.application_drafts_pdf
+    app.services.application_drafts_resume

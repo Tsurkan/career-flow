@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{ t("jobs.waiting.title") }}</title>
+  {% include "_workspace_shell_css.html" %}
+  <style>
+    .waiting-summary {
+      display: grid;
+      gap: 14px;
+    }
+    .next-step {
+      font-size: 0.94rem;
+      line-height: 1.4;
+      font-weight: 600;
+    }
+    .next-step.ok {
+      color: var(--age-fresh-ink);
+    }
+    .next-step.warn {
+      color: var(--age-mid-ink);
+    }
+    .next-step.danger {
+      color: var(--age-hot-ink);
+    }
+    .next-step.info {
+      color: var(--status-interview-ink);
+    }
+    .next-step.neutral {
+      color: var(--muted);
+    }
+    .age-col,
+    .age-cell {
+      text-align: center;
+      white-space: nowrap;
+    }
+    .age-text {
+      font-size: 0.96rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .age-text.fresh {
+      color: var(--age-fresh-ink);
+    }
+    .age-text.mid {
+      color: var(--age-mid-ink);
+    }
+    .age-text.hot {
+      color: var(--age-hot-ink);
+    }
+    @media (max-width: 980px) {
+      .waiting-table .data-table th:nth-child(4),
+      .waiting-table .data-table td:nth-child(4) {
+        min-width: 240px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    {% include "_app_nav.html" %}
+
+    <section class="page-hero">
+      <div class="workspace-toolbar">
+        <div>
+          <div class="page-kicker">{{ t("jobs.waiting.kicker") }}</div>
+          <h1 class="page-title">{{ t("jobs.waiting.title") }}</h1>
+          <div class="page-subtitle">{{ t("jobs.waiting.subtitle") }}</div>
+        </div>
+      </div>
+    </section>
+
+    {% macro waiting_url(sort_value=None, page_value=None, with_table_anchor=False) -%}
+      /jobs/waiting?{%- if show_waiting -%}show_waiting=1&{%- endif -%}{%- if show_reply -%}show_reply=1&{%- endif -%}{%- if show_interview -%}show_interview=1&{%- endif -%}{%- if show_action_required -%}show_action_required=1&{%- endif -%}sort={{ sort_value if sort_value is not none else sort_by }}&page={{ page_value if page_value is not none else page }}{%- if with_table_anchor -%}#waiting-table-top{%- endif -%}
+    {%- endmacro %}
+    {% macro waiting_page_url(page_value) -%}
+      {{ waiting_url(sort_by, page_value, False) }}
+    {%- endmacro %}
+
+    {% macro sort_link(label, current_sort, asc_key, desc_key) -%}
+      {% set is_asc = current_sort == asc_key %}
+      {% set is_desc = current_sort == desc_key %}
+      {% set next_key = desc_key if is_asc else asc_key %}
+      <a class="sortable-link" href="{{ waiting_url(next_key, 1) }}">
+        <span>{{ label }}</span>
+        {% if is_asc %}
+          <span class="sort-indicator">↑</span>
+        {% elif is_desc %}
+          <span class="sort-indicator">↓</span>
+        {% endif %}
+      </a>
+    {%- endmacro %}
+
+    {% from "_pagination.html" import pagination_block with context %}
+
+    <section class="panel panel-muted waiting-summary">
+      <div class="summary-grid-3">
+        <div class="status-card waiting">
+          <div class="status-card-label">{{ t("jobs.waiting.summary.waiting") }}</div>
+          <div class="status-card-value">{{ status_counts.waiting }}</div>
+        </div>
+        <div class="status-card reply">
+          <div class="status-card-label">{{ t("jobs.waiting.summary.reply") }}</div>
+          <div class="status-card-value">{{ status_counts.reply }}</div>
+        </div>
+        <div class="status-card interview">
+          <div class="status-card-label">{{ t("jobs.waiting.summary.interview") }}</div>
+          <div class="status-card-value">{{ status_counts.interview }}</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <form method="get" action="/jobs/waiting" class="checkbox-row">
+        <input type="hidden" name="sort" value="{{ sort_by }}">
+        <strong>{{ t("jobs.waiting.filters") }}</strong>
+        <label><input type="checkbox" name="show_waiting" value="1" {% if show_waiting %}checked{% endif %}> {{ t("jobs.waiting.filter.waiting") }}</label>
+        <label><input type="checkbox" name="show_reply" value="1" {% if show_reply %}checked{% endif %}> {{ t("jobs.waiting.filter.reply") }}</label>
+        <label><input type="checkbox" name="show_interview" value="1" {% if show_interview %}checked{% endif %}> {{ t("jobs.waiting.filter.interview") }}</label>
+        <label><input type="checkbox" name="show_action_required" value="1" {% if show_action_required %}checked{% endif %}> {{ t("jobs.waiting.filter.action_required") }}</label>
+        <span class="filter-count">{{ t("jobs.waiting.count") }}: {{ items_total }}</span>
+      </form>
+    </section>
+
+    <section class="panel" id="waiting-table-top">
+      <div class="table-shell working-table waiting-table">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>{{ sort_link(t("jobs.waiting.th.date"), sort_by, "oldest", "newest") }}</th>
+              <th class="age-col">{{ sort_link(t("jobs.waiting.age"), sort_by, "oldest", "newest") }}</th>
+              <th>{{ sort_link(t("jobs.waiting.th.company"), sort_by, "company", "company_desc") }}</th>
+              <th class="vacancy-col-head">{{ sort_link(t("jobs.waiting.th.vacancy"), sort_by, "vacancy", "vacancy_desc") }}</th>
+              <th>{{ t("jobs.waiting.next") }}</th>
+              <th>{{ t("jobs.waiting.th.result") }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if items %}
+              {% set ergebnis_options = [
+                ("", t("jobcenter.result.none")),
+                ("reply", t("jobcenter.result.reply")),
+                ("interview", t("jobcenter.result.interview")),
+                ("offer", t("jobcenter.result.offer")),
+                ("rejected", t("jobcenter.result.rejected"))
+              ] %}
+              {% for j in items %}
+                {% set age_class = "fresh" if j.age_days <= 3 else ("mid" if j.age_days <= 13 else "hot") %}
+                {% if j.status_key == "interview" %}
+                  {% set next_class = "info" %}
+                {% elif j.follow_up_state == "danger" %}
+                  {% set next_class = "danger" %}
+                {% elif j.follow_up_state == "warn" %}
+                  {% set next_class = "warn" %}
+                {% else %}
+                  {% set next_class = "ok" %}
+                {% endif %}
+                <tr class="status-row waiting-row {{ j.status_key }}">
+                  <td><span class="date-quiet">{{ j.bewerbungsdatum }}</span></td>
+                  <td class="age-cell"><span class="age-text {{ age_class }}">{{ t("jobs.waiting.age_days").format(days=j.age_days) }}</span></td>
+                  <td>
+                    <div class="job-line">
+                      <strong>{{ j.company }}</strong>
+                      <span class="muted">{{ j.city }}</span>
+                    </div>
+                  </td>
+                  <td class="vacancy-cell">
+                    <div class="job-line">
+                      <a class="vacancy-title-link" href="/jobs/{{ j.job_id }}?back={{ request.full_path | urlencode }}">{{ j.title }}</a>
+                      {% if j.link %}
+                        <div class="company-line">
+                          <span class="company-name">{{ t("jobs.waiting.source") }}</span>
+                          <span class="company-separator">•</span>
+                          <a href="{{ j.link }}" target="_blank" rel="noopener noreferrer">{{ t("jobs.waiting.open_original") }}</a>
+                        </div>
+                      {% endif %}
+                    </div>
+                  </td>
+                  <td>
+                    <div class="next-step {{ next_class }}">{{ j.follow_up_label }}</div>
+                    <div class="muted small">{{ j.next_step }}</div>
+                  </td>
+                  <td>
+                    <form method="post" action="/reports/update/{{ j.app_id }}" data-autosave="1">
+                      <input type="hidden" name="next" value="{{ request.full_path }}">
+                      <select class="table-select" name="ergebnis">
+                        {% for val, label in ergebnis_options %}
+                          <option value="{{ val }}" {% if j.ergebnis == val %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                        {% if j.ergebnis and j.ergebnis not in ["reply", "interview", "offer", "rejected"] %}
+                          <option value="{{ j.ergebnis }}" selected>{{ t("jobcenter.result.follow_up_later") if j.ergebnis == "follow_up_later" else j.ergebnis }}</option>
+                        {% endif %}
+                      </select>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            {% else %}
+              <tr>
+                <td colspan="6" class="muted">{{ t("jobs.waiting.empty") }}</td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+      {% if total_pages > 1 %}
+        {{ pagination_block(page, total_pages, page_links, waiting_page_url, "waiting-table-top") }}
+      {% endif %}
+    </section>
+  </div>
+
+  <script src="{{ asset_url('jobs_waiting_page.js') }}"></script>
+  {% include "_preserve_scroll_inline.html" %}
+</body>
+</html>

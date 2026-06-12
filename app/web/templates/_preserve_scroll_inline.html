@@ -1,0 +1,89 @@
+<script>
+(function () {
+  var KEY_PREFIX = "jobhuntScrollY:";
+  var currentKey = KEY_PREFIX + window.location.pathname + window.location.search;
+  var currentPathKey = KEY_PREFIX + window.location.pathname + ":path";
+
+  function parseScrollY(raw) {
+    var n = parseInt(String(raw || "0"), 10);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  }
+
+  function buildFullKey(pathname, search) {
+    return KEY_PREFIX + String(pathname || "") + String(search || "");
+  }
+
+  function buildPathKey(pathname) {
+    return KEY_PREFIX + String(pathname || "") + ":path";
+  }
+
+  function persistScroll(targetUrl, options) {
+    var copyToTarget = !!(options && options.copyToTarget);
+    var y = String(window.scrollY || 0);
+    try {
+      sessionStorage.setItem(currentKey, y);
+      sessionStorage.setItem(currentPathKey, y);
+      if (copyToTarget && targetUrl && targetUrl.origin === window.location.origin) {
+        sessionStorage.setItem(buildFullKey(targetUrl.pathname, targetUrl.search), y);
+        sessionStorage.setItem(buildPathKey(targetUrl.pathname), y);
+      }
+    } catch (e) {}
+  }
+
+  try {
+    var saved = sessionStorage.getItem(currentKey);
+    if (saved === null) {
+      saved = sessionStorage.getItem(currentPathKey);
+    }
+    if (window.location.hash) {
+      saved = null;
+      sessionStorage.removeItem(currentKey);
+      sessionStorage.removeItem(currentPathKey);
+    }
+    if (saved !== null) {
+      window.scrollTo(0, parseScrollY(saved));
+      sessionStorage.removeItem(currentKey);
+      sessionStorage.removeItem(currentPathKey);
+    }
+  } catch (e) {}
+
+  document.addEventListener(
+    "submit",
+    function (event) {
+      var form = event.target;
+      if (!form || !form.tagName || String(form.tagName).toLowerCase() !== "form") return;
+      if (form.hasAttribute("data-no-preserve-scroll")) return;
+      var target = String(form.getAttribute("target") || "").toLowerCase();
+      if (target === "_blank") return;
+      var action = String(form.getAttribute("action") || "").trim();
+      var targetUrl = null;
+      try {
+        targetUrl = new URL(action || window.location.href, window.location.href);
+      } catch (e) {}
+      persistScroll(targetUrl, { copyToTarget: true });
+    },
+    true
+  );
+
+  document.addEventListener(
+    "click",
+    function (event) {
+      var node = event.target;
+      if (!node || !node.closest) return;
+      var link = node.closest("a[href]");
+      if (!link) return;
+      if (link.hasAttribute("data-no-preserve-scroll")) return;
+      var href = String(link.getAttribute("href") || "").trim();
+      if (!href || href.charAt(0) === "#") return;
+      var target = String(link.getAttribute("target") || "").toLowerCase();
+      if (target === "_blank") return;
+      var targetUrl = null;
+      try {
+        targetUrl = new URL(href, window.location.href);
+      } catch (e) {}
+      persistScroll(targetUrl, { copyToTarget: false });
+    },
+    true
+  );
+})();
+</script>

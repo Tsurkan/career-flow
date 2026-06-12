@@ -1,0 +1,60 @@
+<article class="job-card status-row" data-href="/jobs/{{ j.id }}?back={{ request.full_path | urlencode }}">
+  <div class="job-card-head">
+    <div class="job-card-title">
+      <div class="job-title-row">
+        <a href="/jobs/{{ j.id }}?back={{ request.full_path | urlencode }}" data-job-link="1">{{ j.title }}</a>
+        <div class="job-card-badges">
+          {% if j.is_new %}<span class="status-pill status-reply">{{ t("jobs.badge.new") }}</span>{% endif %}
+          {% if j.is_remote %}<span class="status-pill status-no-response">{{ t("jobs.badge.remote") }}</span>{% endif %}
+          {% if j.enriched %}<span class="status-pill status-offer">{{ t("jobs.badge.enriched") }}</span>{% else %}<span class="status-pill warn">{{ t("jobs.badge.not_enriched") }}</span>{% endif %}
+          {% if j.unavailable %}<span class="status-pill danger">{{ t("jobs.badge.unavailable") }}</span>{% endif %}
+          {% if j.hidden %}<span class="status-pill status-other">{{ t("jobs.badge.hidden") }}</span>{% endif %}
+          {% if j.pipeline_skipped %}<span class="status-pill status-rejected" {% if j.pipeline_skipped_reason %}title="{{ j.pipeline_skipped_reason }}"{% endif %}>{{ t("jobs.badge.pipeline_skipped") }}</span>{% endif %}
+          {% if j.company_history_count %}
+            <span class="status-pill warn" title="{{ t('company_history.badge.title') }}">{{ t("company_history.badge", count=j.company_history_count) }}</span>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="job-rail">
+      <form method="post" action="/applications/pipeline/add/{{ j.id }}">
+        <input type="hidden" name="next" value="{{ request.full_path }}">
+        <button type="submit" class="primary" {% if j.pipeline_add_blocked_manual_desc %}disabled{% endif %} title="{% if j.pipeline_add_blocked_manual_desc %}{{ t('jobs.tooltip.pipeline_add_blocked') }}{% else %}{{ t('jobs.tooltip.pipeline_add') }}{% endif %}">{{ t("jobs.actions.add_pipeline") }}</button>
+      </form>
+      {% if j.hidden %}
+        <form method="post" action="/jobs/{{ j.id }}/unhide"><input type="hidden" name="next" value="{{ request.full_path }}"><button type="submit" class="icon-btn" title="{{ t('jobs.tooltip.unhide') }}" aria-label="{{ t('jobs.actions.unhide') }}">↺</button></form>
+      {% else %}
+        <form method="post" action="/jobs/{{ j.id }}/hide"><input type="hidden" name="next" value="{{ request.full_path }}"><button type="submit" class="icon-btn" title="{{ t('jobs.tooltip.hide') }}" aria-label="{{ t('jobs.actions.hide') }}">×</button></form>
+      {% endif %}
+      <form method="post" action="/jobs/{{ j.id }}/delete"><input type="hidden" name="next" value="{{ request.full_path }}"><button type="submit" class="icon-btn danger" title="{{ t('jobs.tooltip.delete') }}" aria-label="{{ t('jobs.actions.delete') }}">✕</button></form>
+    </div>
+  </div>
+
+  <div class="job-meta-grid">
+    <div class="job-meta-item"><span class="job-meta-label">{{ t("jobs.meta.company") }}:</span><span>{{ j.company }}{% if j.city %} • {{ j.city }}{% endif %}</span></div>
+    <div class="job-meta-item">
+      <div class="job-meta-inline">
+        <span><span class="job-meta-label">{{ t("jobs.score") }}:</span> {{ "%.1f"|format(j.score) }}</span>
+        <span class="job-meta-divider" aria-hidden="true"></span>
+        <span>
+          <span class="job-meta-label">{{ t("jobs.meta.source") }}:</span>
+          {% if j.url %}
+            <a class="job-source-link" href="{{ j.url }}" target="_blank" rel="noopener noreferrer" title="{{ t('jobs.waiting.open_original') }}">{{ source_name(j.source) }}</a>
+          {% else %}
+            {{ source_name(j.source) }}
+          {% endif %}
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <div class="job-signals">
+    {% if j.pipeline_add_blocked_manual_desc %}<span class="soft-pill">{{ t("jobs.need_manual_desc") }}</span>{% endif %}
+    {% if j.pipeline_skipped_reason %}<span class="soft-pill" title="{{ j.pipeline_skipped_reason }}">{{ t("jobs.return_reason").format(reason=j.pipeline_skipped_reason) }}</span>{% endif %}
+    {% if j.exclude_reasons_text %}<span class="soft-pill" title="{{ j.exclude_reasons_text }}">{{ t("jobs.excluded_reason").format(reason=j.exclude_reasons_text) }}</span>{% endif %}
+    {% if j.company_history %}
+      <span class="soft-pill" title="{{ j.company_history[0].title }} · {{ j.company_history[0].applied_at_label }} · {{ j.company_history[0].status_label }}">{{ t("company_history.last", date=j.company_history[0].applied_at_label, status=j.company_history[0].status_label) }}</span>
+    {% endif %}
+  </div>
+</article>

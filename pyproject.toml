@@ -1,0 +1,38 @@
+[tool.deptry]
+known_first_party = ["app", "tests", "scripts"]
+exclude = [".venv", ".venv_*", ".git", ".pytest_cache", "test-results", "vendor"]
+
+[tool.deptry.per_rule_ignores]
+DEP002 = [
+  "psycopg",
+  "pytest-xdist",
+  "pytest-regressions",
+  "pydyf",
+  "ruff",
+  "vulture",
+  "deptry",
+  "import-linter",
+  "mypy",
+]
+DEP003 = ["cffi"]
+
+[tool.mypy]
+python_version = "3.14"
+explicit_package_bases = true
+namespace_packages = true
+ignore_missing_imports = true
+warn_unused_ignores = true
+show_error_codes = true
+files = [
+  "app/services/test_db_guard.py",
+  "app/services/normalize.py",
+  "app/services/public_links.py",
+  "app/services/url_security.py",
+  "app/services/jobs_query_telemetry.py",
+  "app/services/source_catalog.py",
+  "app/services/time_utils.py",
+  "app/services/user_context.py",
+  "app/services/source_run_state.py",
+  "app/services/source_run_control.py",
+  "app/services/filter_profiles.py",
+]

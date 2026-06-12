@@ -1,0 +1,25 @@
+{% macro pagination_block(page, total_pages, page_links, url_builder, anchor_id="") -%}
+  {% if total_pages and total_pages > 1 %}
+    <nav class="pagination-inline" aria-label="{{ t('jobs.page') }}">
+      <div class="pagination-row">
+        {% if page > 1 %}
+          <a class="pagination-step" data-no-preserve-scroll href="{{ url_builder(page - 1) }}{% if anchor_id %}#{{ anchor_id }}{% endif %}">{{ t("jobs.page.prev") }}</a>
+        {% endif %}
+        <div class="pagination-pages">
+          {% for link in page_links %}
+            {% if link.kind == "ellipsis" %}
+              <span class="pagination-ellipsis">...</span>
+            {% elif link.is_current %}
+              <span class="pagination-page current" aria-current="page">{{ link.page }}</span>
+            {% else %}
+              <a class="pagination-page" data-no-preserve-scroll href="{{ url_builder(link.page) }}{% if anchor_id %}#{{ anchor_id }}{% endif %}">{{ link.page }}</a>
+            {% endif %}
+          {% endfor %}
+        </div>
+        {% if page < total_pages %}
+          <a class="pagination-step" data-no-preserve-scroll href="{{ url_builder(page + 1) }}{% if anchor_id %}#{{ anchor_id }}{% endif %}">{{ t("jobs.page.next") }}</a>
+        {% endif %}
+      </div>
+    </nav>
+  {% endif %}
+{%- endmacro %}

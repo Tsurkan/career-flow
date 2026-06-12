@@ -1,0 +1,58 @@
+<section class="panel jobs-section">
+  <div class="section-header">
+    <div class="section-title">{{ t("jobs.section.refresh") }}</div>
+  </div>
+  <div class="source-status-panel">
+    <div class="jobs-actions">
+      <form method="post" action="/ingest/all" data-ingest="1" data-ingest-toggle="1">
+        <input type="hidden" name="next" value="/jobs">
+        <input type="hidden" name="parallel" value="0">
+        <button type="submit" class="primary" title="{{ t('jobs.actions.fetch') }}">{{ t("jobs.actions.fetch") }}</button>
+      </form>
+      {% if gmail_enabled %}
+        <form method="post" action="/ingest/gmail" data-ingest="1" data-confirm="{{ t('jobs.actions.fetch_gmail_backfill.confirm') }}">
+          <input type="hidden" name="next" value="/jobs">
+          <input type="hidden" name="query" value="">
+          <input type="hidden" name="backfill" value="1">
+          <input type="hidden" name="force_reprocess" value="1">
+          <input type="hidden" name="max_messages" value="0">
+          <button type="submit" title="{{ t('jobs.actions.fetch_gmail_backfill') }}">{{ t("jobs.actions.fetch_gmail_backfill") }}</button>
+        </form>
+      {% endif %}
+      <a class="button-link" href="/settings/search" title="{{ t('jobs.actions.settings') }}">{{ t("jobs.actions.settings") }}</a>
+    </div>
+
+    <div class="jobs-insights-shell">
+      <div class="jobs-insights-tabs" role="tablist" aria-label="{{ t('jobs.section.refresh') }}">
+        <button type="button" class="jobs-insight-tab" data-insight-tab="sources" aria-selected="false" aria-controls="sourceStatusPanel">{{ t("jobs.sources.title") }}</button>
+        <button type="button" class="jobs-insight-tab" data-insight-tab="alerts" aria-selected="false" aria-controls="smartAlertsPanel">{{ t("jobs.alerts.title") }}</button>
+      </div>
+      <div class="jobs-insight-panels" id="jobsInsightPanels" hidden>
+        <section id="sourceStatusPanel" class="jobs-insight-panel" hidden>
+          <div class="jobs-insight-body">
+            <div class="table-shell source-status-table">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>{{ t("jobs.sources.source") }}</th>
+                    <th>{{ t("jobs.sources.status") }}</th>
+                    <th>{{ t("jobs.sources.elapsed") }}</th>
+                    <th>{{ t("jobs.sources.last_fetch") }}</th>
+                    <th>{{ t("jobs.sources.last_created") }}</th>
+                    <th>{{ t("jobs.sources.last_error") }}</th>
+                  </tr>
+                </thead>
+                <tbody id="sourceStatusBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+        <section id="smartAlertsPanel" class="jobs-insight-panel" hidden>
+          <div class="jobs-insight-body smart-alerts-body">
+            <div class="notice-lines" id="smartAlertsLines"></div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</section>

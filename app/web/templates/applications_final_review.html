@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <title>{{ t("final_review.title") }}</title>
+  <link rel="stylesheet" href="{{ asset_url('styles.css') }}" />
+</head>
+<body>
+  {% include "_app_nav.html" %}
+  <main class="page-shell">
+    <div class="page-header">
+      <div>
+        <h1>{{ t("final_review.title") }}</h1>
+        <p class="muted">{{ review.job.company_name }} - {{ review.job.title }}</p>
+      </div>
+      <div class="action-row">
+        <a class="button-link" href="{{ review.draft_url }}">{{ t("final_review.back_to_draft") }}</a>
+        <a class="button-link" href="{{ review.job_url }}">{{ t("final_review.back_to_job") }}</a>
+      </div>
+    </div>
+
+    {% if review.form_error %}
+      <div class="notice-box danger">{{ t("final_review.error." ~ review.form_error) }}</div>
+    {% endif %}
+
+    {% if review.hard_blocks %}
+      <section class="panel">
+        <h2>{{ t("final_review.blocked") }}</h2>
+        <ul>
+          {% for block in review.hard_blocks %}
+            <li>{{ t(block) }}</li>
+          {% endfor %}
+        </ul>
+      </section>
+    {% endif %}
+
+    <div class="content-grid">
+      <div class="main-stack">
+        <section class="panel">
+          <h2>{{ t("final_review.kit.title") }}</h2>
+          <div class="action-row">
+            <a class="button-link" href="{{ review.resume_pdf_url }}" target="_blank" rel="noopener noreferrer">{{ t("final_review.kit.cv_pdf") }}</a>
+            <a class="button-link" href="{{ review.letter_pdf_url }}" target="_blank" rel="noopener noreferrer">{{ t("final_review.kit.letter_pdf") }}</a>
+            <button type="button" data-copy-target="letterText">{{ t("final_review.kit.copy_letter") }}</button>
+          </div>
+          <textarea id="letterText" style="position:absolute; left:-9999px; width:1px; height:1px;">{{ review.draft.letter_text if review.draft else "" }}</textarea>
+        </section>
+
+        <section class="panel">
+          <h2>{{ t("final_review.channels.title") }}</h2>
+          <div class="filters-grid">
+            <input id="copySubjectValue" type="text" value="{{ review.subject }}" readonly />
+            <button type="button" data-copy-target="copySubjectValue">{{ t("final_review.channels.copy_subject") }}</button>
+            {% if review.contact.email %}
+              <input id="copyEmailValue" type="text" value="{{ review.contact.email }}" readonly />
+              <button type="button" data-copy-target="copyEmailValue">{{ t("final_review.channels.copy_email") }}</button>
+            {% endif %}
+          </div>
+          <div class="action-row" style="margin-top:12px;">
+            {% for channel in review.channels %}
+              {% if channel.href %}
+                <a class="button-link" href="{{ channel.href }}" target="_blank" rel="noopener noreferrer">{{ t("apply.channel." ~ channel.key) }}</a>
+              {% else %}
+                <span class="status-badge">{{ t("apply.channel." ~ channel.key) }}</span>
+              {% endif %}
+            {% endfor %}
+          </div>
+          {% set gmail = review.gmail_draft or {} %}
+          <div class="notice-box {% if gmail.ok %}success{% endif %}" style="margin-top:12px;">
+            {{ t("final_review.gmail.ready") if gmail.ok else t("final_review.gmail.blocked") }}
+            <div class="muted">{{ t("final_review.gmail.attachments").format(count=(gmail.attachments or [])|length) }}</div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>{{ t("final_review.checks.title") }}</h2>
+          {% if review.warnings %}
+            <details open>
+              <summary>{{ t("final_review.checks.warnings") }} ({{ review.warnings|length }})</summary>
+              <ul>
+                {% for warning in review.warnings %}
+                  <li>{{ warning }}</li>
+                {% endfor %}
+              </ul>
+            </details>
+          {% else %}
+            <div class="notice-box success">{{ t("final_review.checks.no_warnings") }}</div>
+          {% endif %}
+          <div class="filters-grid" style="margin-top:12px;">
+            <div>
+              <strong>{{ t("final_review.docs.required") }}</strong>
+              <div class="muted">{{ (review.gate.required_docs or [])|join(", ") or t("common.none") }}</div>
+            </div>
+            <div>
+              <strong>{{ t("final_review.docs.optional") }}</strong>
+              <div class="muted">{{ (review.gate.recommended_docs or [])|join(", ") or t("common.none") }}</div>
+            </div>
+            <div>
+              <strong>{{ t("final_review.docs.present") }}</strong>
+              <div class="muted">{{ (review.gate.present_doc_types or [])|join(", ") or t("common.none") }}</div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <aside class="sidebar-stack">
+        <section class="panel">
+          <h2>{{ t("job.detail.contact.title") }}</h2>
+          <form method="post" action="/applications/final-review/{{ review.job.id }}/confirm">
+            <div class="filters-grid">
+              <input type="text" name="contact_name" value="{{ review.contact.name }}" placeholder="{{ t('job.detail.contact.name') }}" />
+              <input type="email" name="contact_email" value="{{ review.contact.email }}" placeholder="{{ t('job.detail.contact.email') }}" />
+              <input type="text" name="contact_phone" value="{{ review.contact.phone }}" placeholder="{{ t('job.detail.contact.phone') }}" />
+            </div>
+
+            <h3>{{ t("final_review.confirm.channel") }}</h3>
+            <select name="apply_channel" required>
+              {% for channel in review.channels %}
+                <option value="{{ channel.key }}"{% if channel.key == review.default_channel %} selected{% endif %}>{{ t("apply.channel." ~ channel.key) }}</option>
+              {% endfor %}
+            </select>
+            <input type="text" name="apply_channel_detail" value="{{ review.contact.email }}" placeholder="{{ t('apply.channel_detail') }}" />
+            <textarea name="user_note" placeholder="{{ t('apply.user_note') }}"></textarea>
+
+            <h3>{{ t("final_review.confirm.title") }}</h3>
+            <label><input type="checkbox" name="confirm_checked_text" value="1" required /> {{ t("final_review.confirm.text") }}</label>
+            <label><input type="checkbox" name="confirm_checked_documents" value="1" required /> {{ t("final_review.confirm.documents") }}</label>
+            {% if review.warnings %}
+              <label><input type="checkbox" name="confirm_ignore_warnings" value="1" required /> {{ t("final_review.confirm.warnings") }}</label>
+            {% endif %}
+            <label><input type="checkbox" name="confirm_sent" value="1" required /> {{ t("final_review.confirm.sent") }}</label>
+            <button type="submit" class="primary" {% if review.hard_blocks %}disabled{% endif %}>{{ t("final_review.confirm.submit") }}</button>
+          </form>
+        </section>
+      </aside>
+    </div>
+  </main>
+  <script src="{{ asset_url('dom_helpers.js') }}"></script>
+  <script src="{{ asset_url('applications_final_review.js') }}"></script>
+</body>
+</html>

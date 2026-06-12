@@ -1,0 +1,797 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <title>{{ t("drafts.title") }}</title>
+  {% include "_workspace_shell_css.html" %}
+  <style>
+    .title-link {
+      color: var(--ink);
+      text-decoration: none;
+    }
+    .title-link:hover {
+      text-decoration: underline;
+    }
+    .draft-hero-layout {
+      display: grid;
+      gap: 16px;
+      grid-template-columns: minmax(0, 1.7fr) minmax(300px, 0.95fr);
+      align-items: start;
+    }
+    .draft-hero-main,
+    .draft-hero-side,
+    .draft-main-stack,
+    .draft-side-stack {
+      display: grid;
+      gap: 12px;
+      min-width: 0;
+    }
+    .draft-workbench-grid {
+      display: grid;
+      gap: 16px;
+      grid-template-columns: minmax(0, 1.62fr) minmax(320px, 0.92fr);
+      align-items: start;
+    }
+    .draft-workbench-grid.single-pane {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .draft-workbench-grid.single-pane .draft-main-stack {
+      width: 100%;
+      max-width: none;
+    }
+    .draft-tabs,
+    .resume-mode-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .draft-tabs-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-start;
+    }
+    .draft-tabs {
+      gap: 8px;
+      width: fit-content;
+      max-width: 100%;
+      align-items: center;
+    }
+    .draft-tabs-row > #sectionSaveBtn {
+      min-height: 34px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+    .draft-tabs-row > #sectionCopyBtn {
+      min-height: 34px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+    .resume-mode-tabs {
+      min-height: 38px;
+    }
+    .draft-toolbar-row > #saveBtn {
+      min-height: 34px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+    .tab-btn {
+      border: 1px solid var(--line);
+      background: rgba(247, 248, 249, 0.98);
+      border-radius: 999px;
+      padding: 8px 14px;
+      cursor: pointer;
+      color: var(--ink);
+      font-weight: 700;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+      transition: background .14s ease, border-color .14s ease, box-shadow .14s ease, transform .08s ease;
+    }
+    .tab-btn:hover:not(:disabled) {
+      background: #f2f5f7;
+      border-color: #9ea9b4;
+      box-shadow: 0 8px 18px rgba(31, 41, 55, 0.08);
+      transform: translateY(-1px);
+    }
+    .tab-btn.active {
+      background: #e6eaee;
+      border-color: rgba(90, 103, 114, 0.52);
+      color: var(--accent-strong);
+      box-shadow: 0 8px 18px rgba(31, 41, 55, 0.08);
+    }
+    .tab-btn:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 4px rgba(70, 81, 90, 0.14);
+    }
+    .review-accent {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-left: auto;
+      min-height: 38px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(165, 70, 70, 0.34);
+      background: rgba(187, 74, 74, 0.12);
+      color: #8f3131;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+      transition: background .14s ease, border-color .14s ease, box-shadow .14s ease, transform .08s ease;
+    }
+    .review-accent:hover:not(:disabled) {
+      background: rgba(187, 74, 74, 0.18);
+      border-color: rgba(145, 49, 49, 0.44);
+      box-shadow: 0 8px 18px rgba(140, 48, 48, 0.14);
+      transform: translateY(-1px);
+    }
+    .draft-toolbar {
+      display: grid;
+      gap: 12px;
+      padding: 0 0 8px;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+    }
+    .draft-toolbar-row,
+    .toolbar-group,
+    .toolbar-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .draft-toolbar-row {
+      justify-content: space-between;
+    }
+    .draft-toolbar-main-row {
+      justify-content: flex-start;
+    }
+    .toolbar-actions {
+      justify-content: flex-end;
+    }
+    #pdfStyleRow {
+      width: 100%;
+      justify-content: flex-start;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    #pdfStyleRow .toolbar-select {
+      flex: 1 1 240px;
+      max-width: none;
+      min-height: 38px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(247, 248, 249, 0.98);
+      border-color: var(--line);
+      font-size: 0.95rem;
+      font-weight: 600;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+    }
+    #pdfStyleRow .button-link {
+      min-height: 38px;
+      padding: 8px 12px;
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+    .toolbar-actions > button,
+    .toolbar-actions > .button-link {
+      min-height: 38px;
+      padding: 8px 12px;
+      font-weight: 700;
+    }
+    .toolbar-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      font-weight: 800;
+      margin-right: 2px;
+    }
+    .toolbar-select {
+      max-width: 220px;
+      min-width: 160px;
+      border-radius: 999px;
+    }
+    .editor-area,
+    .llm-shell {
+      display: grid;
+      gap: 8px;
+    }
+    #resumeViewPane {
+      margin-top: 0;
+      padding-top: 0;
+    }
+    .llm-columns {
+      display: grid;
+      gap: 12px;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: start;
+    }
+    .llm-column {
+      display: grid;
+      gap: 10px;
+      min-width: 0;
+    }
+    .llm-stage-shell {
+      border: 0;
+      padding: 0;
+      background: transparent;
+    }
+    .llm-stage-header {
+      display: grid;
+      gap: 2px;
+      justify-items: center;
+      text-align: center;
+      margin-bottom: 0;
+    }
+    .llm-stage-title {
+      font-size: 1.24rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+    .llm-stage-header .section-subtitle {
+      margin: 0;
+      line-height: 1.35;
+    }
+    #draftText {
+      min-height: 420px;
+      padding: 14px 16px;
+      line-height: 1.6;
+      border-radius: 16px;
+      border: 0;
+      box-shadow: none;
+      background: rgba(255, 255, 255, 0.97);
+      resize: none;
+      overflow-y: hidden;
+    }
+    #draftText.letter-editor-mode {
+      min-height: 220px;
+      padding: 2px 8px 10px 6px;
+    }
+    .short-textarea {
+      min-height: 220px;
+    }
+    .llm-shell textarea[readonly] {
+      background: rgba(246, 244, 238, 0.96);
+    }
+    .llm-copy-row,
+    .llm-save-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .resume-view-box {
+      border: 0;
+      border-radius: 18px;
+      padding: 0 4px 8px 2px;
+      margin-top: 0;
+      background: rgba(255, 255, 255, 0.94);
+      min-height: 360px;
+    }
+    .resume-view-content {
+      margin: 0;
+      padding-top: 0;
+      transform: translateY(-12px);
+      white-space: pre-wrap;
+      line-height: 1.68;
+      font-size: 0.99em;
+    }
+    .resume-view-content > :first-child,
+    .resume-view-content > *:first-child {
+      margin-top: 0;
+      padding-top: 0;
+    }
+    .resume-view-content > :last-child {
+      margin-bottom: 0;
+    }
+    .resume-view-content h1,
+    .resume-view-content h2,
+    .resume-view-content h3,
+    .resume-view-content h4,
+    .resume-view-content p,
+    .resume-view-content ul,
+    .resume-view-content ol,
+    .resume-view-content div {
+      margin-left: 0;
+    }
+    .resume-view-content div,
+    .resume-view-content p {
+      margin-top: 0;
+    }
+    .resume-view-content br:first-child {
+      display: none;
+    }
+    .resume-view-content ul,
+    .resume-view-content ol {
+      padding-left: 16px;
+    }
+    .pdf-preview-placeholder {
+      border: 0;
+      border-radius: 0;
+      padding: 0;
+      background: transparent;
+      min-height: min(760px, 72vh);
+      display: grid;
+      gap: 10px;
+      align-content: start;
+    }
+    .pdf-preview-header {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 0 8px;
+      border-bottom: 1px solid var(--line);
+    }
+    .pdf-preview-title-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .pdf-preview-style {
+      display: inline-flex;
+      width: fit-content;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #eef2f5;
+      color: #4d5965;
+      font-weight: 700;
+    }
+    .pdf-preview-frame {
+      width: 100%;
+      min-height: min(720px, 70vh);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #ffffff;
+    }
+    .pdf-preview-status {
+      min-height: 1.25em;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .pdf-preview-status.ok {
+      color: var(--ok-ink);
+      font-weight: 700;
+    }
+    .pdf-preview-status.warn {
+      color: var(--danger-ink);
+      font-weight: 700;
+    }
+    .state {
+      min-height: 1.2em;
+    }
+    .resume-inline-change {
+      background: rgba(232, 219, 168, 0.96);
+      border-bottom: 1px dotted #8b7443;
+      cursor: help;
+      border-radius: 3px;
+      padding: 0 2px;
+    }
+    .resume-inline-manual-change {
+      background: rgba(205, 223, 237, 0.98);
+      border-bottom: 1px dotted #48697f;
+      cursor: help;
+      border-radius: 3px;
+      padding: 0 2px;
+    }
+    .resume-inline-change.resume-inline-manual-change {
+      background: linear-gradient(135deg, rgba(205, 223, 237, 0.98) 0 48%, rgba(232, 219, 168, 0.96) 48% 100%);
+      border-bottom: 1px dotted #62717a;
+      box-shadow: inset 0 0 0 1px rgba(98, 113, 122, 0.2);
+    }
+    .suggestion-groups {
+      display: grid;
+      gap: 6px;
+    }
+    .suggestion-group {
+      border: 1px solid rgba(136, 145, 156, 0.58);
+      border-radius: 16px;
+      padding: 9px 11px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.97), rgba(247, 248, 249, 0.94));
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+    }
+    .suggestion-group h4 {
+      margin: 0 0 4px;
+      padding-bottom: 3px;
+      font-size: 0.94em;
+      line-height: 1.18;
+      border-bottom: 1px solid rgba(148, 156, 166, 0.34);
+    }
+    .suggestion-group ul {
+      margin: 0;
+      padding-left: 18px;
+      line-height: 1.28;
+    }
+    .suggestion-group li + li {
+      margin-top: 2px;
+    }
+    .suggestion-group div,
+    .suggestion-group p {
+      margin: 0;
+      line-height: 1.28;
+    }
+    .action-center-panel {
+      position: sticky;
+      top: 8px;
+      display: grid;
+      gap: 12px;
+      align-content: start;
+    }
+    .action-center-scroll {
+      min-height: 0;
+      overflow: visible;
+      padding-right: 0;
+    }
+    .action-item {
+      border: 1px solid #d9e0e6;
+      border-radius: 12px;
+      padding: 8px 10px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(249, 250, 251, 0.95));
+    }
+    .action-item-done {
+      background: #f2f7f3;
+      border-color: #cfe0d4;
+    }
+    .action-item-title {
+      font-size: 0.93em;
+      line-height: 1.28;
+      margin-bottom: 2px;
+    }
+    .action-item-meta {
+      margin-top: 2px;
+      font-size: 0.88em;
+      line-height: 1.25;
+    }
+    .inline-note {
+      margin-top: 6px;
+      font-size: 0.88em;
+      padding-top: 6px;
+      border-top: 1px dashed #dfe5ea;
+    }
+    .mini-actions {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+    .mini-actions button,
+    .action-choice-btn {
+      padding: 3px 8px;
+      font-size: 0.82em;
+      line-height: 1.2;
+      border-radius: 999px;
+    }
+    .action-choice-btn.active {
+      background: #e8edf1;
+      border-color: #b7c3cc;
+      font-weight: 700;
+    }
+    .suggestion-group-compact {
+      padding: 8px 10px;
+    }
+    .readiness-lines {
+      display: grid;
+      gap: 3px;
+    }
+    .readiness-line {
+      padding: 2px 0;
+      line-height: 1.24;
+      font-size: 0.9em;
+    }
+    .warn {
+      color: var(--danger-ink);
+    }
+    .ok {
+      color: var(--ok-ink);
+    }
+    .draft-tabs .tab-btn {
+      border-radius: 999px;
+      padding: 8px 14px;
+      background: rgba(247, 248, 249, 0.98);
+    }
+    .draft-tabs .tab-btn:hover:not(:disabled) {
+      background: #f2f5f7;
+      border-color: #9ea9b4;
+      box-shadow: 0 8px 18px rgba(31, 41, 55, 0.08);
+    }
+    .draft-tabs .tab-btn.active {
+      background: #e1e6ea;
+      border-color: rgba(121, 131, 142, 0.58);
+      color: #2d3741;
+      box-shadow: 0 8px 18px rgba(31, 41, 55, 0.08);
+    }
+    .resume-mode-tabs .tab-btn {
+      border-radius: 999px;
+    }
+    .resume-mode-tabs .tab-btn.active {
+      background: #e1e6ea;
+      border-color: rgba(121, 131, 142, 0.58);
+      color: #2d3741;
+      box-shadow: 0 8px 18px rgba(31, 41, 55, 0.08);
+    }
+    @media (max-width: 1100px) {
+      .draft-hero-layout,
+      .draft-workbench-grid {
+        grid-template-columns: 1fr;
+      }
+      .llm-columns {
+        grid-template-columns: 1fr;
+      }
+      .action-center-panel {
+        position: static;
+        max-height: none;
+        overflow: visible;
+        padding-right: 0;
+      }
+      .action-center-scroll {
+        max-height: none;
+        overflow: visible;
+        padding-right: 0;
+      }
+      .draft-toolbar-row {
+        justify-content: flex-start;
+      }
+      .toolbar-actions {
+        justify-content: flex-start;
+      }
+      .pdf-preview-placeholder {
+        min-height: min(620px, 70vh);
+      }
+      .pdf-preview-frame {
+        min-height: min(580px, 68vh);
+      }
+    }
+    @media (max-width: 720px) {
+      .pdf-preview-placeholder {
+        min-height: min(520px, 68vh);
+      }
+      .pdf-preview-frame {
+        min-height: min(480px, 64vh);
+      }
+    }
+  </style>
+</head>
+<body>
+  {% set llm_ready = ((draft.llm_review or {}).get("parse_ok")) if draft.has_draft else false %}
+  <div class="app-shell">
+    {% include "_app_nav.html" %}
+
+    <section class="page-hero">
+      <div class="draft-hero-layout">
+        <div class="draft-hero-main">
+          <div class="page-kicker">{{ t("drafts.workspace.kicker") }}</div>
+          <h1 class="page-title">
+            <a class="title-link" href="/jobs/{{ job.id }}?back={{ request.full_path | urlencode }}">{{ job.title }}</a>
+          </h1>
+          <div class="page-subtitle">
+            {{ job.company_name }}{% if job.company_city %} - {{ job.company_city }}{% endif %}
+            · {{ source_name(job.source) }}
+          </div>
+          <div class="meta-pills">
+            <span class="status-pill">{{ t("job.detail.pipeline.status") }}: {{ pipeline.status_label }}</span>
+            {% if draft.has_draft %}
+              <span class="meta-pill">{{ t("drafts.badge.created") }}</span>
+            {% else %}
+              <span class="meta-pill">{{ t("drafts.badge.missing") }}</span>
+            {% endif %}
+            {% if draft.has_draft and llm_ready %}
+              <span id="llmReadyBadge" class="status-pill ok">{{ t("drafts.badge.ready") }}</span>
+            {% elif draft.has_draft %}
+              <span id="llmReadyBadge" class="status-pill warn">{{ t("drafts.badge.wait") }}</span>
+            {% endif %}
+          </div>
+        </div>
+        <div class="draft-hero-side">
+          <div class="info-card {% if draft.has_draft and llm_ready %}ready{% endif %}">
+            <div class="info-card-title">{{ t("drafts.current_step.title") }}</div>
+            {% if not draft.has_draft %}
+              <div id="currentStepTitle" class="info-card-strong">{{ t("drafts.step.create_title") }}</div>
+              <div id="currentStepHint" class="muted small">{{ t("drafts.step.create_hint") }}</div>
+            {% elif llm_ready %}
+              <div id="currentStepTitle" class="info-card-strong">{{ t("drafts.step.ready_title") }}</div>
+              <div id="currentStepHint" class="muted small">{{ t("drafts.step.ready_hint") }}</div>
+            {% else %}
+              <div id="currentStepTitle" class="info-card-strong">{{ t("drafts.step.wait_title") }}</div>
+              <div id="currentStepHint" class="muted small">{{ t("drafts.step.wait_hint") }}</div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="draft-workbench-grid{% if not draft.has_draft or not llm_ready %} single-pane{% endif %}">
+      <div class="draft-main-stack">
+        <section class="panel">
+          {% if not draft.has_draft %}
+            <div class="section-header">
+              <div>
+                <div class="section-title">{{ t("drafts.empty") }}</div>
+                <div class="section-subtitle">{{ t("drafts.empty.llm_prompt_after_shell") }}</div>
+              </div>
+            </div>
+            <div class="action-row" style="margin-top: 14px;">
+              <form method="post" action="/applications/drafts/{{ job.id }}/create">
+                <button type="submit" class="primary" title="{{ t('drafts.tooltip.create') }}">{{ t("drafts.create") }}</button>
+              </form>
+            </div>
+          {% else %}
+            <div class="draft-tabs-row">
+              <div class="draft-tabs" id="sectionTabs"{% if not llm_ready %} style="display:none;"{% endif %}>
+                <button type="button" class="tab-btn" data-section="resume" title="{{ t('drafts.tooltip.section.resume') }}" {% if not llm_ready %}style="display:none;"{% endif %}>{{ t("drafts.section.resume") }}</button>
+                <button type="button" class="tab-btn" data-section="letter" title="{{ t('drafts.tooltip.section.letter') }}" {% if not llm_ready %}style="display:none;"{% endif %}>{{ t("drafts.section.letter") }}</button>
+                <button type="button" class="tab-btn" data-section="llm" title="{{ t('drafts.tooltip.section.llm') }}">{{ t("drafts.section.llm") }}</button>
+              </div>
+              <button type="button" id="sectionSaveBtn" class="primary" title="{{ t('drafts.tooltip.save') }}" style="display:none;">{{ t("drafts.actions.save") }}</button>
+              <button type="button" id="sectionCopyBtn" title="{{ t('drafts.tooltip.copy_text') }}" style="display:none;">{{ t("drafts.actions.copy_text") }}</button>
+              {% if pipeline.can_review %}
+                <button type="button" id="reviewBtn" class="review-accent" title="{{ t('drafts.tooltip.reviewed') }}">{{ t("drafts.actions.reviewed") }}</button>
+              {% endif %}
+            </div>
+
+            <div id="draftEditorPane"{% if not llm_ready %} style="display:none;"{% endif %}>
+              <div class="draft-toolbar">
+                <div class="draft-toolbar-row draft-toolbar-main-row">
+                  <div class="toolbar-group" id="pdfStyleRow">
+                    <span class="toolbar-label">{{ t("drafts.pdf_style") }}</span>
+                    <select id="pdfStyleSelect" class="toolbar-select">
+                      {% for style_key in pdf_style_options %}
+                        <option value="{{ style_key }}">{{ t("drafts.pdf_style." ~ style_key) }}</option>
+                      {% endfor %}
+                    </select>
+                    <a id="exportPdfLink" class="button-link" href="/applications/drafts/{{ job.id }}/export.pdf?section={{ active_section }}" target="_blank" rel="noopener noreferrer" title="{{ t('drafts.tooltip.export_pdf') }}">{{ t("drafts.actions.export_pdf") }}</a>
+                  </div>
+                  <div id="resumeModeTabs" class="resume-mode-tabs" style="display:none;">
+                    <button type="button" class="tab-btn" data-resume-mode="view" title="{{ t('drafts.tooltip.resume_view.view') }}">{{ t("drafts.resume_view.mode_view") }}</button>
+                    <button type="button" class="tab-btn" data-resume-mode="edit" title="{{ t('drafts.tooltip.resume_view.edit') }}">{{ t("drafts.resume_view.mode_edit") }}</button>
+                    <button type="button" class="tab-btn" data-resume-mode="pdf_preview" title="{{ t('drafts.tooltip.resume_view.pdf_preview') }}">{{ t("drafts.resume_view.mode_pdf_preview") }}</button>
+                  </div>
+                  <div id="letterModeTabs" class="resume-mode-tabs" style="display:none;">
+                    <button type="button" class="tab-btn" data-letter-mode="edit" title="{{ t('drafts.tooltip.letter_view.edit') }}">{{ t("drafts.letter_view.mode_edit") }}</button>
+                    <button type="button" class="tab-btn" data-letter-mode="pdf_preview" title="{{ t('drafts.tooltip.letter_view.pdf_preview') }}">{{ t("drafts.letter_view.mode_pdf_preview") }}</button>
+                  </div>
+                  <button type="button" id="saveBtn" class="primary" title="{{ t('drafts.tooltip.save') }}" style="display:none;">{{ t("drafts.actions.save") }}</button>
+                </div>
+                <div class="draft-toolbar-row">
+                  <div class="toolbar-actions">
+                    <button type="button" id="undoBtn" title="{{ t('drafts.tooltip.undo') }}">{{ t("drafts.actions.undo") }}</button>
+                    {% if pipeline.can_return_to_draft %}
+                      <button type="button" id="returnBtn" title="{{ t('drafts.tooltip.return_to_draft') }}">{{ t("drafts.actions.return_to_draft") }}</button>
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+
+              <div class="editor-area">
+                <textarea id="draftText"></textarea>
+
+                <div id="resumeViewPane" style="display:none;">
+                  <div id="resumeViewContent">{{ ((draft.fragments or {}).get("resume_view_html", ""))|safe }}</div>
+                </div>
+
+                <div id="pdfPreviewPane" style="display:none;">
+                  <div class="pdf-preview-placeholder">
+                    <div class="pdf-preview-header">
+                      <div class="pdf-preview-title-row">
+                        <strong>{{ t("drafts.resume_view.pdf_preview_title") }}</strong>
+                        <span id="pdfPreviewStyleLabel" class="pdf-preview-style">{{ t("drafts.pdf_style.ats") }}</span>
+                      </div>
+                      <a id="pdfPreviewPlaceholderLink" class="button-link" href="/applications/drafts/{{ job.id }}/export.pdf?section=resume&style=ats" target="_blank" rel="noopener noreferrer" title="{{ t('drafts.tooltip.pdf_preview_open') }}">{{ t("drafts.resume_view.pdf_preview_open") }}</a>
+                    </div>
+                    <iframe id="pdfPreviewFrame" class="pdf-preview-frame" src="about:blank" title="{{ t('drafts.resume_view.pdf_preview_title') }}"></iframe>
+                    <div id="pdfPreviewStatus" class="pdf-preview-status muted"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="muted state" id="draftState"></div>
+            </div>
+
+            <div id="llmPane"{% if llm_ready %} style="display:none;"{% endif %}>
+              <div class="draft-toolbar llm-shell llm-stage-shell">
+                <div>
+                  <div class="llm-stage-header">
+                    <div class="llm-stage-title">{{ t("drafts.llm.title") }}</div>
+                    <div class="section-subtitle">{{ t("drafts.llm.subtitle") }}</div>
+                  </div>
+                </div>
+                <div class="llm-columns">
+                  <div class="llm-column">
+                    <div class="toolbar-label">{{ t("drafts.llm.prompt_label") }}</div>
+                    <textarea id="llmPromptText" class="short-textarea" readonly></textarea>
+                    <div class="llm-copy-row">
+                      <button type="button" id="copyLlmPromptBtn" class="primary" title="{{ t('drafts.tooltip.copy_prompt') }}">{{ t("drafts.llm.copy_prompt") }}</button>
+                    </div>
+                  </div>
+                  <div class="llm-column">
+                    <div class="toolbar-label">{{ t("drafts.llm.json_label") }}</div>
+                    <textarea id="llmResponseText" class="short-textarea" placeholder="{{ t('drafts.llm.response_placeholder') }}"></textarea>
+                    <div class="llm-save-row">
+                      <button type="button" id="saveLlmReviewBtn" class="primary" title="{{ t('drafts.tooltip.save_response') }}">{{ t("drafts.llm.save_response") }}</button>
+                      <span id="llmReviewMeta" class="muted">{{ (draft.fragments or {}).get("llm_review_meta_text", "") }}</span>
+                    </div>
+                  </div>
+                </div>
+                <div id="llmReviewPreview" class="suggestion-groups">{{ ((draft.fragments or {}).get("llm_review_preview_html", ""))|safe }}</div>
+              </div>
+            </div>
+          {% endif %}
+        </section>
+      </div>
+
+      {% if draft.has_draft %}
+        <div class="draft-side-stack">
+          <section class="panel action-center-panel" id="actionPanel"{% if not llm_ready %} style="display:none;"{% endif %}>
+            <div class="section-header">
+              <div>
+                <div class="section-title">{{ t("drafts.actions.title") }}</div>
+              </div>
+            </div>
+            <div id="actionCenter" class="suggestion-groups action-center-scroll">{{ ((draft.fragments or {}).get("action_center_html", ""))|safe }}</div>
+          </section>
+        </div>
+      {% endif %}
+    </div>
+
+    <script type="application/json" id="draft-data">{{ draft_client|tojson }}</script>
+    <script
+      id="draft-workbench-config"
+      data-job-id="{{ job.id }}"
+      data-active-section="{{ active_section }}"
+      data-save-url="/applications/drafts/{{ job.id }}/save"
+      data-action-decision-url="/applications/drafts/{{ job.id }}/action-decision"
+      data-undo-url="/applications/drafts/{{ job.id }}/undo"
+      data-review-url="/applications/drafts/{{ job.id }}/review"
+      data-return-url="/applications/drafts/{{ job.id }}/return-to-draft"
+      data-export-base="/applications/drafts/{{ job.id }}/export.pdf"
+      data-msg-saving="{{ t('drafts.state.saving') }}"
+      data-msg-saved="{{ t('drafts.state.saved') }}"
+      data-msg-save-confirm="{{ t('drafts.state.save_confirm') }}"
+      data-msg-save-error="{{ t('drafts.state.save_error') }}"
+      data-msg-reviewed="{{ t('drafts.state.reviewed') }}"
+      data-msg-review-error="{{ t('drafts.state.review_error') }}"
+      data-msg-returned="{{ t('drafts.state.returned') }}"
+      data-msg-return-error="{{ t('drafts.state.return_error') }}"
+      data-llm-review-url="/applications/drafts/{{ job.id }}/llm-review"
+      data-msg-llm-saved="{{ t('drafts.state.llm_saved') }}"
+      data-msg-llm-save-error="{{ t('drafts.state.llm_save_error') }}"
+      data-msg-llm-needs-fix="{{ t('drafts.state.llm_needs_fix') }}"
+      data-msg-llm-copied="{{ t('drafts.state.llm_copied') }}"
+      data-msg-llm-copy-error="{{ t('drafts.state.llm_copy_error') }}"
+      data-msg-copy-text-done="{{ t('drafts.state.copy_text_done') }}"
+      data-msg-copy-text-error="{{ t('drafts.state.copy_text_error') }}"
+      data-msg-undo-done="{{ t('drafts.state.undo_done') }}"
+      data-msg-undo-error="{{ t('drafts.state.undo_error') }}"
+      data-msg-action-saved="{{ t('drafts.state.action_saved') }}"
+      data-msg-action-rebuilt="{{ t('drafts.state.action_rebuilt') }}"
+      data-msg-action-error="{{ t('drafts.state.action_error') }}"
+      data-step-wait-title="{{ t('drafts.step.wait_title') }}"
+      data-step-wait-hint="{{ t('drafts.step.wait_hint') }}"
+      data-step-ready-title="{{ t('drafts.step.ready_title') }}"
+      data-step-ready-hint="{{ t('drafts.step.ready_hint') }}"
+      data-badge-wait="{{ t('drafts.badge.wait') }}"
+      data-badge-ready="{{ t('drafts.badge.ready') }}"
+      data-pdf-status-checking="{{ t('drafts.resume_view.pdf_status_checking') }}"
+      data-pdf-status-ready="{{ t('drafts.resume_view.pdf_status_ready') }}"
+      data-pdf-status-warn="{{ t('drafts.resume_view.pdf_status_warn') }}"
+      data-pdf-preview-title-resume="{{ t('drafts.resume_view.pdf_preview_title') }}"
+      data-pdf-preview-title-letter="{{ t('drafts.letter_view.pdf_preview_title') }}"
+    ></script>
+    {% include "_preserve_scroll_inline.html" %}
+    <script src="{{ asset_url('dom_helpers.js') }}"></script>
+    <script src="{{ asset_url('applications_draft_workbench.js') }}"></script>
+  </div>
+</body>
+</html>

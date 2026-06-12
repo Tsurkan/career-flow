@@ -1,0 +1,1166 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{ t("nav.profile") }}</title>
+  {% include "_workspace_shell_css.html" %}
+  <style>
+    .profile-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+    }
+    .profile-stack {
+      display: grid;
+      gap: 14px;
+    }
+    .panel-actions,
+    .inline-form,
+    .chip form,
+    .doc-actions,
+    .project-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .panel-actions form,
+    .chip form,
+    .project-actions form,
+    .doc-actions form {
+      margin: 0;
+    }
+    .doc-upload-fold,
+    .project-add-fold {
+      border: 1px dashed #c4ccd4;
+      border-radius: 12px;
+      background: #f7f9fb;
+      padding: 10px 12px;
+    }
+    .doc-upload-fold summary,
+    .project-add-fold summary {
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .doc-upload-fold summary::before,
+    .project-add-fold summary::before {
+      content: "▸";
+      color: var(--muted);
+      font-size: 1.08rem;
+      line-height: 1;
+      transform: translateY(0);
+    }
+    .doc-upload-fold[open] summary::before,
+    .project-add-fold[open] summary::before {
+      content: "▾";
+    }
+    .doc-upload-fold summary::-webkit-details-marker,
+    .project-add-fold summary::-webkit-details-marker {
+      display: none;
+    }
+    .doc-upload-form,
+    .project-add-form {
+      margin-top: 12px;
+    }
+    .panel-head {
+      display: grid;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .panel-title-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .panel-head.tight {
+      margin-bottom: 10px;
+    }
+    .panel-fold {
+      display: grid;
+      gap: 0;
+    }
+    .panel-summary {
+      cursor: pointer;
+      list-style: none;
+      margin: 0;
+    }
+    .panel-summary::-webkit-details-marker {
+      display: none;
+    }
+    .panel-summary .panel-head {
+      margin-bottom: 0;
+    }
+    .panel-summary .panel-title-row::after {
+      content: "-";
+      margin-left: auto;
+      color: #30404c;
+      font-size: 1.4rem;
+      font-weight: 800;
+      line-height: 1;
+      flex: 0 0 auto;
+    }
+    .panel-fold:not([open]) .panel-summary .panel-title-row::after {
+      content: "+";
+    }
+    .panel-fold-body {
+      display: grid;
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .panel-title {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin: 0;
+      font-weight: 700;
+    }
+    .soft-pill-label {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .soft-pill-value {
+      font-size: 0.84rem;
+      color: #475467;
+      font-weight: 400;
+    }
+    .hero-summary-pill {
+      align-items: baseline;
+    }
+    .panel-subtitle {
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 0.94rem;
+    }
+    .hero-outline {
+      color: var(--muted);
+      line-height: 1.5;
+      max-width: 920px;
+    }
+    .profile-form-grid,
+    .evidence-form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .field-span-2 {
+      grid-column: 1 / -1;
+    }
+    .field-stack label {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #44515c;
+    }
+    input[type="email"],
+    input[type="url"] {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      background: #fff;
+      color: var(--ink);
+      font: inherit;
+    }
+    input[type="email"]:focus-visible,
+    input[type="url"]:focus-visible {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(63, 98, 121, 0.12);
+    }
+    .skills-toolbar {
+      display: grid;
+      gap: 10px;
+    }
+    .inline-form .field-grow {
+      flex: 1 1 260px;
+      min-width: 0;
+    }
+    .inline-form .field-fixed {
+      width: 180px;
+      min-width: 150px;
+    }
+    .skills-action-slot {
+      flex: 0 0 auto;
+      min-width: 0;
+    }
+    .skills-action-slot label {
+      visibility: hidden;
+    }
+    .chips-wrap {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 8px 10px;
+      border-radius: 999px;
+      border: 1px solid #d5dce2;
+      background: #f7f9fb;
+    }
+    .chip-delete-form {
+      display: inline-flex;
+      align-items: center;
+      margin: 0;
+    }
+    .chip-level-form {
+      display: inline-flex;
+      align-items: center;
+      margin: 0;
+    }
+    .chip-skill-button {
+      border: 0;
+      background: transparent;
+      padding: 0;
+      font: inherit;
+      cursor: pointer;
+      color: var(--ink);
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    .chip-skill-button.have {
+      color: #2f7d4a;
+    }
+    .chip-skill-button.learning {
+      color: #d1841f;
+    }
+    .chip-skill-button.none {
+      color: #6c7782;
+    }
+    .chip-skill-button:hover {
+      text-decoration: underline;
+      text-underline-offset: 0.14em;
+    }
+    .chip-skill-button:focus-visible {
+      outline: none;
+      text-decoration: underline;
+      text-underline-offset: 0.14em;
+    }
+    .chip-delete {
+      border: 0;
+      background: transparent;
+      color: #b23a35;
+      font-size: 1rem;
+      line-height: 1;
+      padding: 0;
+      margin-left: -1px;
+      transform: translateY(-5px);
+      cursor: pointer;
+      transition: none;
+    }
+    button.chip-delete:hover:not(:disabled) {
+      color: #8e2623;
+      background: transparent;
+      border-color: transparent;
+      box-shadow: none;
+      transform: translateY(-5px);
+    }
+    button.chip-delete:active:not(:disabled) {
+      background: transparent;
+      border-color: transparent;
+      box-shadow: none;
+      transform: translateY(-5px);
+    }
+    .empty-box {
+      border: 1px dashed #c4ccd4;
+      border-radius: 16px;
+      padding: 16px;
+      background: #f6f8fa;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .project-list {
+      display: grid;
+      gap: 12px;
+    }
+    .project-card {
+      border: 1px solid #bac4cc;
+      border-radius: 16px;
+      padding: 14px;
+      background: #f9fbfc;
+      display: grid;
+      gap: 4px;
+      position: relative;
+    }
+    .project-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: flex-start;
+      padding-right: 54px;
+    }
+    .project-title {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .project-title a {
+      color: inherit;
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 0.16em;
+    }
+    .project-proof-label {
+      margin-left: 6px;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.82rem;
+    }
+    .project-meta {
+      display: grid;
+      gap: 8px;
+      color: #44515c;
+      line-height: 1.45;
+    }
+    .project-summary {
+      color: #44515c;
+      line-height: 1.5;
+    }
+    .project-more {
+      border-top: 1px dashed #cfd5db;
+      padding-top: 1px;
+      margin-top: -4px;
+    }
+    .project-more summary {
+      list-style: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .project-more summary::before {
+      content: "▸";
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1;
+    }
+    .project-more[open] summary::before {
+      content: "▾";
+    }
+    .project-more[open] .project-details-closed,
+    .project-more:not([open]) .project-details-open {
+      display: none;
+    }
+    .project-more summary::-webkit-details-marker {
+      display: none;
+    }
+    .project-more-body {
+      display: grid;
+      gap: 8px;
+      margin-top: 10px;
+      color: #44515c;
+      line-height: 1.45;
+    }
+    .project-meta strong {
+      color: var(--ink);
+    }
+    .project-card details summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .project-card .project-edit-fold summary {
+      justify-content: center;
+      gap: 0;
+      align-items: center;
+    }
+    .project-card details summary::-webkit-details-marker,
+    details summary::-webkit-details-marker {
+      display: none;
+    }
+    .project-edit {
+      margin-top: 12px;
+      display: grid;
+      gap: 10px;
+    }
+    .project-corner-actions {
+      position: absolute;
+      top: 4px;
+      right: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 0;
+    }
+    .project-corner-actions form {
+      margin: 0;
+    }
+    .project-edit-fold {
+      display: block;
+    }
+    .project-edit-fold summary {
+      list-style: none;
+      cursor: pointer;
+    }
+    .project-edit-fold summary::-webkit-details-marker {
+      display: none;
+    }
+    .project-corner-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      min-height: 22px;
+      padding: 0;
+      border-radius: 8px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.94rem;
+      font-weight: 800;
+      line-height: 1;
+      text-decoration: none;
+    }
+    .project-edit-fold .project-corner-button {
+      width: 20px;
+      font-size: 0.86rem;
+    }
+    .project-delete-form {
+      margin-left: -2px;
+    }
+    .project-corner-button:hover:not(:disabled),
+    .project-edit-fold summary.project-corner-button:hover {
+      background: #eef2f5;
+      color: var(--ink);
+      box-shadow: none;
+      transform: none;
+      text-decoration: none;
+    }
+    .project-corner-button.danger {
+      color: var(--danger-ink);
+      font-size: 1.18rem;
+    }
+    .project-corner-button.danger:hover:not(:disabled) {
+      background: #fff0ef;
+    }
+    .project-edit-panel {
+      margin-top: 24px;
+      display: none;
+    }
+    .project-card:has(.project-edit-fold[open]) .project-edit-panel {
+      display: block;
+    }
+    .project-card:has(.project-edit-fold[open]) .project-head,
+    .project-card:has(.project-edit-fold[open]) .project-summary,
+    .project-card:has(.project-edit-fold[open]) .project-more {
+      display: none;
+    }
+    .docs-table .data-table th:nth-child(1),
+    .docs-table .data-table td:nth-child(1) {
+      min-width: 240px;
+    }
+    .table-shell.docs-table {
+      overflow: visible;
+    }
+    .docs-table .data-table th:nth-child(2),
+    .docs-table .data-table td:nth-child(2) {
+      min-width: 96px;
+      width: 96px;
+      text-align: center;
+    }
+    .docs-table .data-table th:nth-child(3),
+    .docs-table .data-table td:nth-child(3) {
+      min-width: 150px;
+      width: 150px;
+    }
+    .doc-title-main {
+      font-weight: 800;
+      color: var(--ink);
+      padding-right: 30px;
+    }
+    .doc-title-main a {
+      color: inherit;
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 0.16em;
+    }
+    .doc-title-cell {
+      position: relative;
+    }
+    .doc-delete-form {
+      position: absolute;
+      top: 2px;
+      right: 4px;
+      margin: 0;
+    }
+    .doc-delete-button {
+      width: 24px;
+      height: 24px;
+      min-height: 24px;
+      padding: 0;
+      border-radius: 8px;
+      border-color: transparent;
+      background: transparent;
+      color: var(--danger-ink);
+      font-size: 0.98rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+    .doc-delete-button:hover:not(:disabled) {
+      background: #fff0ef;
+      border-color: transparent;
+    }
+    .doc-title-meta {
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+    .doc-icon-actions {
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      width: 100%;
+    }
+    .doc-icon-actions form {
+      margin: 0;
+    }
+    .doc-icon {
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 0.96rem;
+      line-height: 1;
+    }
+    .doc-icon-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border: 1px solid var(--line-strong);
+      border-radius: 10px;
+      background: var(--surface-strong);
+      color: var(--ink);
+      font-weight: 800;
+      text-decoration: none;
+    }
+    .doc-icon-link:hover {
+      background: #f4f7fa;
+      border-color: #aebdca;
+      box-shadow: 0 14px 28px rgba(31, 41, 55, 0.12), 0 0 0 4px rgba(186, 198, 210, 0.16);
+      transform: translateY(-1px);
+      text-decoration: none;
+    }
+    .doc-row-details {
+      border-top: 1px dashed #cfd5db;
+      margin-top: 3px;
+      padding-top: 4px;
+    }
+    .doc-row-details summary {
+      cursor: pointer;
+      list-style: none;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.86rem;
+    }
+    .doc-row-details summary::-webkit-details-marker {
+      display: none;
+    }
+    .doc-edit-form {
+      display: grid;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .doc-menu {
+      position: relative;
+    }
+    .doc-menu summary {
+      list-style: none;
+      cursor: pointer;
+    }
+    .doc-menu summary::-webkit-details-marker {
+      display: none;
+    }
+    .doc-menu-popover {
+      position: absolute;
+      z-index: 20;
+      right: 0;
+      top: calc(100% + 6px);
+      min-width: 320px;
+      display: grid;
+      gap: 10px;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+      box-shadow: var(--shadow);
+    }
+    .doc-menu-popover form {
+      margin: 0;
+    }
+    .doc-replace-form {
+      display: grid;
+      gap: 8px;
+    }
+    .doc-replace-form input[type="file"] {
+      width: 100%;
+    }
+    .links-list {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .links-edit-form {
+      display: grid;
+      gap: 10px;
+    }
+    .links-edit-form textarea {
+      min-height: 82px;
+    }
+    .queue-table .data-table th:nth-child(1),
+    .queue-table .data-table td:nth-child(1) {
+      min-width: 150px;
+      width: 150px;
+    }
+    .queue-table .data-table th:nth-child(3),
+    .queue-table .data-table td:nth-child(3) {
+      min-width: 80px;
+      width: 80px;
+      text-align: center;
+    }
+    @media (max-width: 1080px) {
+      .profile-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 760px) {
+      .profile-form-grid,
+      .evidence-form-grid {
+        grid-template-columns: 1fr;
+      }
+      .inline-form .field-fixed {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    {% include "_app_nav.html" %}
+
+    <section class="page-hero" id="overview">
+      <div class="workspace-toolbar">
+        <div class="workspace-toolbar-left">
+          <div>
+            <div class="page-kicker">{{ t("profile.workspace.kicker") }}</div>
+            <h1 class="page-title">{{ profile.full_name or t("nav.profile") }}</h1>
+          </div>
+        </div>
+      </div>
+      <div class="hero-outline">{{ t("profile.workspace.subtitle") }}</div>
+      <div class="meta-pills">
+        {% if builder.present %}
+          <span class="status-pill ok">{{ t("profile.builder.connected") }}</span>
+        {% else %}
+          <span class="status-pill warn">{{ t("profile.builder.not_connected") }}</span>
+        {% endif %}
+        <span class="soft-pill hero-summary-pill"><span class="soft-pill-label">{{ t("profile.skills.title") }}:</span> <span class="soft-pill-value">{{ stats.skills_label }}</span></span>
+        <span class="soft-pill hero-summary-pill"><span class="soft-pill-label">{{ t("profile.projects.title") }}:</span> <span class="soft-pill-value">{{ stats.projects_label }}</span></span>
+        <span class="soft-pill hero-summary-pill"><span class="soft-pill-label">{{ t("profile.documents.page_title") }}:</span> <span class="soft-pill-value">{{ stats.docs_label }}</span></span>
+        <span class="soft-pill hero-summary-pill"><span class="soft-pill-label">{{ t("profile.learning.title") }}:</span> <span class="soft-pill-value">{{ stats.phrases_label }}</span></span>
+      </div>
+    </section>
+
+    <div class="profile-grid">
+      <div class="profile-stack">
+        <section class="panel" id="core">
+          <details class="panel-fold" open data-fold-id="core">
+            <summary
+              class="panel-summary"
+              data-expand-title="{{ t('profile.panel.expand') }}"
+              data-collapse-title="{{ t('profile.panel.collapse') }}"
+            >
+              <div class="panel-head">
+                <div class="panel-title-row">
+                  <div class="panel-title">{{ t("profile.core.title") }}</div>
+                  {% if stats.core_facts_filled >= stats.core_facts_total %}
+                    <span class="status-pill ok">{{ t("profile.core.complete") }}</span>
+                  {% else %}
+                    <span class="soft-pill">{{ t("profile.core.filled").format(filled=stats.core_facts_filled, total=stats.core_facts_total) }}</span>
+                  {% endif %}
+                </div>
+                <div class="panel-subtitle">{{ t("profile.core.subtitle") }}</div>
+              </div>
+            </summary>
+            <div class="panel-fold-body">
+              <form method="post" action="/profile/save" class="field-stack">
+                <div class="profile-form-grid">
+                  <div class="field-stack">
+                    <label>{{ t("profile.full_name") }}</label>
+                    <input type="text" name="full_name" value="{{ (profile_view or {}).get('full_name', '') }}" />
+                  </div>
+                  <div class="field-stack">
+                    <label>{{ t("profile.email") }}</label>
+                    <input type="email" name="email" value="{{ (profile_view or {}).get('email', '') }}" />
+                  </div>
+                  <div class="field-stack">
+                    <label>{{ t("profile.phone") }}</label>
+                    <input type="text" name="phone" value="{{ (profile_view or {}).get('phone', '') }}" />
+                  </div>
+                  <div class="field-stack">
+                    <label>{{ t("profile.city") }}</label>
+                    <input type="text" name="city" value="{{ (profile_view or {}).get('city', '') }}" />
+                  </div>
+                  <div class="field-stack">
+                    <label>{{ t("profile.preferred_work_mode") }}</label>
+                    {% set work_mode = (profile_view or {}).get('preferred_work_mode', '') %}
+                    <select name="preferred_work_mode">
+                      <option value="" {% if not work_mode %}selected{% endif %}>{{ t("profile.work_mode.not_set") }}</option>
+                      <option value="remote" {% if work_mode == 'remote' %}selected{% endif %}>{{ t("profile.work_mode.remote") }}</option>
+                      <option value="hybrid" {% if work_mode == 'hybrid' %}selected{% endif %}>{{ t("profile.work_mode.hybrid") }}</option>
+                      <option value="onsite" {% if work_mode == 'onsite' %}selected{% endif %}>{{ t("profile.work_mode.onsite") }}</option>
+                    </select>
+                  </div>
+                  <div class="field-stack">
+                    <label>{{ t("profile.jobcenter_aktenzeichen") }}</label>
+                    <input type="text" name="jobcenter_aktenzeichen" value="{{ (profile_view or {}).get('jobcenter_aktenzeichen', '') }}" />
+                  </div>
+                </div>
+                <div class="panel-actions">
+                  <button type="submit" class="primary">{{ t("profile.save") }}</button>
+                </div>
+              </form>
+            </div>
+          </details>
+        </section>
+
+        <section class="panel" id="skills">
+          <details class="panel-fold" open data-fold-id="skills">
+            <summary
+              class="panel-summary"
+              data-expand-title="{{ t('profile.panel.expand') }}"
+              data-collapse-title="{{ t('profile.panel.collapse') }}"
+            >
+              <div class="panel-head">
+                <div class="panel-title-row">
+                  <div class="panel-title">{{ t("profile.skills.title") }}</div>
+                  <span class="soft-pill">{{ stats.skills_label }}</span>
+                </div>
+                <div class="panel-subtitle">{{ t("profile.skills.subtitle") }}</div>
+              </div>
+            </summary>
+            <div class="panel-fold-body">
+              <div class="skills-toolbar">
+                <form method="post" action="/profile/skills/add" class="inline-form skills-add-form">
+                  <div class="field-grow field-stack compact">
+                    <label>{{ t("profile.skills.field.name") }}</label>
+                    <input type="text" name="skill_name" placeholder="{{ t('profile.skills.placeholder') }}" required />
+                  </div>
+                  <div class="field-fixed field-stack compact">
+                    <label>{{ t("profile.skills.field.level") }}</label>
+                    <select name="skill_level">
+                      {% for level, label in skill_levels %}
+                        <option value="{{ level }}">{{ label }}</option>
+                      {% endfor %}
+                    </select>
+                  </div>
+                  <div class="field-stack compact skills-action-slot">
+                    <label aria-hidden="true">.</label>
+                    <button type="submit">{{ t("profile.skills.add") }}</button>
+                  </div>
+                </form>
+                {% if skills %}
+                  <div class="chips-wrap">
+                    {% for s in skills %}
+                      <div class="chip">
+                        <form method="post" action="/profile/skills/{{ s.id }}/cycle-level" class="chip-level-form">
+                          <button
+                            type="submit"
+                            class="chip-skill-button {{ s.level }}"
+                            title="{{ t('profile.skills.level_cycle').format(current=s.level_label, next=s.next_level_label) }}"
+                            aria-label="{{ t('profile.skills.level_cycle').format(current=s.level_label, next=s.next_level_label) }}"
+                          >{{ s.skill_name }}</button>
+                        </form>
+                        <form method="post" action="/profile/skills/{{ s.id }}/delete" class="chip-delete-form">
+                          <button type="submit" class="chip-delete" title="{{ t('profile.skills.delete') }}" aria-label="{{ t('profile.skills.delete') }}">&times;</button>
+                        </form>
+                      </div>
+                    {% endfor %}
+                  </div>
+                {% else %}
+                  <div class="empty-box">{{ t("profile.skills.empty") }}</div>
+                {% endif %}
+              </div>
+            </div>
+          </details>
+        </section>
+
+        <section class="panel" id="links">
+          <details class="panel-fold" open data-fold-id="links">
+            <summary
+              class="panel-summary"
+              data-expand-title="{{ t('profile.panel.expand') }}"
+              data-collapse-title="{{ t('profile.panel.collapse') }}"
+            >
+              <div class="panel-head">
+                <div class="panel-title-row">
+                  <div class="panel-title">{{ t("profile.links.title") }}</div>
+                  <span class="soft-pill">{{ stats.links }}</span>
+                </div>
+                <div class="panel-subtitle">{{ t("profile.links.subtitle") }}</div>
+              </div>
+            </summary>
+            <div class="panel-fold-body">
+              {% if links %}
+                <div class="links-list">
+                  {% for link in links %}
+                    {% if link.href %}
+                      <a class="soft-pill" href="{{ link.href }}" target="_blank" rel="noopener noreferrer">{{ link.label }}</a>
+                    {% else %}
+                      <span class="soft-pill">{{ link.text }}</span>
+                    {% endif %}
+                  {% endfor %}
+                </div>
+              {% else %}
+                <div class="empty-box">{{ t("profile.links.empty") }}</div>
+              {% endif %}
+              <form method="post" action="/profile/save" class="links-edit-form">
+                <div class="field-stack">
+                  <label>{{ t("profile.links.field") }}</label>
+                  <textarea name="links_text" placeholder="{{ t('profile.links.placeholder') }}">{{ (profile_view or {}).get('links_text', '') }}</textarea>
+                </div>
+                <div class="panel-actions">
+                  <button type="submit">{{ t("profile.links.save") }}</button>
+                </div>
+              </form>
+            </div>
+          </details>
+        </section>
+      </div>
+
+      <div class="profile-stack">
+        <section class="panel" id="documents">
+          <details class="panel-fold" open data-fold-id="documents">
+            <summary
+              class="panel-summary"
+              data-expand-title="{{ t('profile.panel.expand') }}"
+              data-collapse-title="{{ t('profile.panel.collapse') }}"
+            >
+              <div class="panel-head">
+                <div class="panel-title-row">
+                  <div class="panel-title">{{ t("profile.documents.page_title") }}</div>
+                  <span class="soft-pill">{{ stats.docs_label }}</span>
+                </div>
+                <div class="panel-subtitle">{{ t("profile.documents.page_subtitle") }}</div>
+              </div>
+            </summary>
+            <div class="panel-fold-body">
+              <details class="doc-upload-fold" {% if not docs %}open{% endif %}>
+                <summary>{{ t("profile.documents.add_file") }}</summary>
+                <form method="post" action="/profile/documents/upload" enctype="multipart/form-data" class="field-stack doc-upload-form">
+                  <div class="evidence-form-grid">
+                    <div class="field-stack">
+                      <label>{{ t("profile.documents.type") }}</label>
+                      <select name="doc_type" required>
+                        {% for value, label in doc_types %}
+                          <option value="{{ value }}">{{ label }}</option>
+                        {% endfor %}
+                      </select>
+                    </div>
+                    <div class="field-stack">
+                      <label>{{ t("profile.documents.file_label") }}</label>
+                      <input type="file" name="file" accept="application/pdf,.pdf" required />
+                    </div>
+                    <div class="field-stack field-span-2">
+                      <label>{{ t("profile.documents.public_link") }}</label>
+                      <input type="url" name="public_link" placeholder="{{ t('profile.documents.public_link.placeholder') }}" />
+                    </div>
+                  </div>
+                  <div class="panel-actions">
+                    <button type="submit">{{ t("profile.documents.upload_pdf") }}</button>
+                  </div>
+                </form>
+              </details>
+              {% if docs %}
+                <div class="table-shell working-table docs-table">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>{{ t("profile.documents.name") }}</th>
+                        <th>{{ t("profile.documents.type") }}</th>
+                        <th>{{ t("profile.documents.actions") }}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {% for d in docs %}
+                        <tr>
+                          <td class="doc-title-cell">
+                            <form method="post" action="/profile/documents/{{ d.id }}/delete" class="doc-delete-form" onsubmit="return confirm('{{ t('profile.documents.delete_confirm') }}');">
+                              <button type="submit" class="doc-delete-button" title="{{ t('profile.documents.delete') }}" aria-label="{{ t('profile.documents.delete') }}">×</button>
+                            </form>
+                            <div class="doc-title-main">
+                              {% if d.public_href %}
+                                <a href="{{ d.public_href }}" target="_blank" rel="noopener noreferrer">{{ d.display_name or d.original_name }}</a>
+                              {% else %}
+                                {{ d.display_name or d.original_name }}
+                              {% endif %}
+                            </div>
+                            <div class="doc-title-meta">
+                              {{ d.size_label }} · {{ d.created_at_label }}{% if d.public_href %} · {{ d.public_label or t("profile.documents.public_link.open") }}{% endif %}
+                            </div>
+                            <details class="doc-row-details">
+                              <summary>{{ t("profile.documents.edit") }}</summary>
+                              <form method="post" action="/profile/documents/{{ d.id }}/update" class="doc-edit-form">
+                                <div class="evidence-form-grid">
+                                  <div class="field-stack">
+                                    <label>{{ t("profile.documents.name") }}</label>
+                                    <input type="text" name="title" value="{{ d.display_name or d.original_name }}" required />
+                                  </div>
+                                  <div class="field-stack">
+                                    <label>{{ t("profile.documents.type") }}</label>
+                                    <select name="doc_type" required>
+                                      {% for value, label in doc_types %}
+                                        <option value="{{ value }}" {% if value == d.doc_type %}selected{% endif %}>{{ label }}</option>
+                                      {% endfor %}
+                                    </select>
+                                  </div>
+                                  <div class="field-stack field-span-2">
+                                    <label>{{ t("profile.documents.public_link") }}</label>
+                                    <input type="url" name="public_link" value="{{ d.public_link }}" placeholder="{{ t('profile.documents.public_link.placeholder') }}" />
+                                  </div>
+                                </div>
+                                <div class="panel-actions">
+                                  <button type="submit">{{ t("profile.documents.save") }}</button>
+                                </div>
+                              </form>
+                            </details>
+                          </td>
+                          <td>{{ d.doc_type_label }}</td>
+                          <td>
+                            <div class="doc-icon-actions">
+                              <a class="doc-icon-link" href="/profile/documents/{{ d.id }}/open" target="_blank" rel="noopener noreferrer" title="{{ t('profile.documents.open') }}" aria-label="{{ t('profile.documents.open') }}">↗</a>
+                              <details class="doc-menu">
+                                <summary class="doc-icon-link" title="{{ t('profile.documents.replace') }}" aria-label="{{ t('profile.documents.replace') }}">⟳</summary>
+                                <div class="doc-menu-popover">
+                                  <form method="post" action="/profile/documents/{{ d.id }}/replace" enctype="multipart/form-data" class="doc-replace-form">
+                                    <input type="file" name="file" accept="application/pdf,.pdf" required />
+                                    <button type="submit">{{ t("profile.documents.replace.short") }}</button>
+                                  </form>
+                                </div>
+                              </details>
+                            </div>
+                          </td>
+                        </tr>
+                      {% endfor %}
+                    </tbody>
+                  </table>
+                </div>
+              {% else %}
+                <div class="empty-box">{{ t("profile.documents.empty_page") }}</div>
+              {% endif %}
+            </div>
+          </details>
+        </section>
+
+        <section class="panel" id="projects">
+          <details class="panel-fold" open data-fold-id="projects">
+            <summary
+              class="panel-summary"
+              data-expand-title="{{ t('profile.panel.expand') }}"
+              data-collapse-title="{{ t('profile.panel.collapse') }}"
+            >
+              <div class="panel-head">
+                <div class="panel-title-row">
+                  <div class="panel-title">{{ t("profile.projects.title") }}</div>
+                  <span class="soft-pill">{{ stats.projects_label }}</span>
+                </div>
+                <div class="panel-subtitle">{{ t("profile.projects.subtitle") }}</div>
+              </div>
+            </summary>
+            <div class="panel-fold-body">
+              <details class="project-add-fold" {% if not projects %}open{% endif %}>
+                <summary>{{ t("profile.projects.add") }}</summary>
+                <form method="post" action="/profile/projects/add" class="field-stack project-add-form">
+                  <div class="evidence-form-grid">
+                    <div class="field-stack">
+                      <label>{{ t("profile.projects.field.title") }}</label>
+                      <input type="text" name="title" required />
+                    </div>
+                    <div class="field-stack">
+                      <label>{{ t("profile.projects.field.stack") }}</label>
+                      <input type="text" name="stack_text" placeholder="{{ t('profile.projects.field.stack.placeholder') }}" />
+                    </div>
+                    <div class="field-stack field-span-2">
+                      <label>{{ t("profile.projects.field.summary") }}</label>
+                      <textarea name="summary_text"></textarea>
+                    </div>
+                    <div class="field-stack field-span-2">
+                      <label>{{ t("profile.projects.field.result") }}</label>
+                      <textarea name="result_text"></textarea>
+                    </div>
+                    <div class="field-stack field-span-2">
+                      <label>{{ t("profile.projects.field.link") }}</label>
+                      <input type="text" name="evidence_link" placeholder="{{ t('profile.projects.field.link.placeholder') }}" />
+                    </div>
+                  </div>
+                  <div class="panel-actions">
+                    <button type="submit">{{ t("profile.projects.add") }}</button>
+                  </div>
+                </form>
+              </details>
+              {% if projects %}
+                <div class="project-list">
+                  {% for p in projects %}
+                    <article class="project-card">
+                      <div class="project-corner-actions">
+                        <details class="project-edit-fold">
+                          <summary class="project-corner-button" title="{{ t('profile.projects.edit') }}" aria-label="{{ t('profile.projects.edit') }}">✎</summary>
+                        </details>
+                        <form method="post" action="/profile/projects/{{ p.id }}/delete" class="project-delete-form" onsubmit="return confirm('{{ t('profile.projects.delete_confirm') }}');">
+                          <button type="submit" class="project-corner-button danger" title="{{ t('profile.documents.delete') }}" aria-label="{{ t('profile.documents.delete') }}">×</button>
+                        </form>
+                      </div>
+                      <div class="project-edit-panel">
+                        <form method="post" action="/profile/projects/{{ p.id }}/update" class="project-edit">
+                          <div class="evidence-form-grid">
+                            <div class="field-stack">
+                              <label>{{ t("profile.projects.field.title") }}</label>
+                              <input type="text" name="title" value="{{ p.title }}" required />
+                            </div>
+                            <div class="field-stack">
+                              <label>{{ t("profile.projects.field.stack") }}</label>
+                              <input type="text" name="stack_text" value="{{ p.stack_text }}" />
+                            </div>
+                            <div class="field-stack field-span-2">
+                              <label>{{ t("profile.projects.field.summary") }}</label>
+                              <textarea name="summary_text">{{ p.summary_text }}</textarea>
+                            </div>
+                            <div class="field-stack field-span-2">
+                              <label>{{ t("profile.projects.field.result") }}</label>
+                              <textarea name="result_text">{{ p.result_text }}</textarea>
+                            </div>
+                            <div class="field-stack field-span-2">
+                              <label>{{ t("profile.projects.field.link") }}</label>
+                              <input type="text" name="evidence_link" value="{{ p.evidence_link }}" placeholder="{{ t('profile.projects.field.link.placeholder') }}" />
+                            </div>
+                          </div>
+                          <div class="panel-actions">
+                            <button type="submit">{{ t("profile.projects.save") }}</button>
+                          </div>
+                        </form>
+                      </div>
+                      <div class="project-head">
+                        <div class="project-title">
+                          {% if p.evidence_href %}
+                            <a href="{{ p.evidence_href }}" target="_blank" rel="noopener noreferrer">{{ p.title }}</a><span class="project-proof-label">{{ p.evidence_label }}</span>
+                          {% else %}
+                            {{ p.title }}
+                          {% endif %}
+                        </div>
+                        <div class="small muted">{{ p.updated_at_label }}</div>
+                      </div>
+                      {% if p.summary_text %}
+                        <div class="project-summary">{{ p.summary_text }}</div>
+                      {% endif %}
+                      {% if p.stack_text or p.result_text %}
+                        <details class="project-more">
+                          <summary>
+                            <span class="project-details-closed">{{ t("profile.projects.details") }}</span>
+                            <span class="project-details-open">{{ t("profile.projects.details.hide") }}</span>
+                          </summary>
+                          <div class="project-more-body">
+                            {% if p.stack_text %}<div><strong>{{ t("profile.projects.meta.stack") }}:</strong> {{ p.stack_text }}</div>{% endif %}
+                            {% if p.result_text %}<div><strong>{{ t("profile.projects.meta.result") }}:</strong> {{ p.result_text }}</div>{% endif %}
+                          </div>
+                        </details>
+                      {% endif %}
+                    </article>
+                  {% endfor %}
+                </div>
+              {% else %}
+                <div class="empty-box">{{ t("profile.projects.empty") }}</div>
+              {% endif %}
+            </div>
+          </details>
+        </section>
+
+        <section class="panel" id="phrases">
+          <details class="panel-fold" open data-fold-id="phrases">
+            <summary
+              class="panel-summary"
+              data-expand-title="{{ t('profile.panel.expand') }}"
+              data-collapse-title="{{ t('profile.panel.collapse') }}"
+            >
+              <div class="panel-head">
+                <div class="panel-title-row">
+                  <div class="panel-title">{{ t("profile.learning.title") }}</div>
+                  <span class="soft-pill">{{ stats.phrases_label }}</span>
+                </div>
+                <div class="panel-subtitle">{{ t("profile.learning.subtitle") }}</div>
+              </div>
+            </summary>
+            <div class="panel-fold-body">
+              {% if phrases %}
+                <div class="table-shell working-table queue-table">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>{{ t("profile.learning.th.phrase") }}</th>
+                        <th>{{ t("profile.learning.th.context") }}</th>
+                        <th>{{ t("profile.learning.th.seen") }}</th>
+                        <th>{{ t("profile.learning.th.action") }}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {% for p in phrases %}
+                        <tr>
+                          <td>{{ p.phrase }}</td>
+                          <td>{{ p.context_text or "-" }}</td>
+                          <td>{{ p.seen_count }}</td>
+                          <td>
+                            <form method="post" action="/profile/phrases/{{ p.id }}/resolve" class="inline-form">
+                              <div class="field-fixed field-stack compact">
+                                <select name="decision_type">
+                                  <option value="synonym">{{ t("profile.learning.decision.synonym") }}</option>
+                                  <option value="must_trigger">{{ t("profile.learning.decision.must_trigger") }}</option>
+                                  <option value="ignore">{{ t("profile.learning.decision.ignore") }}</option>
+                                </select>
+                              </div>
+                              <div class="field-grow field-stack compact">
+                                <input type="text" name="decision_value" placeholder="{{ t('profile.learning.decision.placeholder') }}" />
+                              </div>
+                              <button type="submit">{{ t("profile.learning.apply") }}</button>
+                            </form>
+                          </td>
+                        </tr>
+                      {% endfor %}
+                    </tbody>
+                  </table>
+                </div>
+              {% else %}
+                <div class="empty-box">{{ t("profile.learning.empty") }}</div>
+              {% endif %}
+            </div>
+          </details>
+        </section>
+      </div>
+    </div>
+  </div>
+  {% include "_preserve_scroll_inline.html" %}
+  <script src="{{ asset_url('profile_page.js') }}"></script>
+</body>
+</html>
+

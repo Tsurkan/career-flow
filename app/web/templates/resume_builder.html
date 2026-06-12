@@ -1,0 +1,1005 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{ t("resume_builder.title") }}</title>
+  {% include "_workspace_shell_css.html" %}
+  <style>
+    .resume-builder-shell {
+      gap: 12px;
+    }
+    .headline {
+      padding: 18px;
+      gap: 12px;
+    }
+    .resume-builder-shell .muted {
+      font-size: 13px;
+    }
+    .headline-top {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+    .muted { color: var(--muted); font-size: 13px; }
+    .hero-summary {
+      margin-top: 8px;
+      max-width: 760px;
+      line-height: 1.45;
+    }
+    .hero-meta-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      align-items: center;
+    }
+    .hero-actions {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+      min-width: 180px;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 14px;
+      padding: 12px;
+      border: 1px solid #d6dde4;
+      border-radius: 12px;
+      background: #eceff2;
+    }
+    .editor-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      margin: 0 0 12px 0;
+      padding: 10px 12px;
+      border: 1px solid #cfd6de;
+      border-radius: 12px;
+      background: #eef2f5;
+    }
+    .editor-toolbar-actions,
+    .editor-toolbar-meta {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .hero-download {
+      min-height: 42px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      border-radius: 12px;
+      box-shadow: 0 8px 18px rgba(77, 89, 100, 0.16);
+    }
+    .headline-tools {
+      margin-top: 10px;
+    }
+    .headline-tools > summary {
+      cursor: pointer;
+      list-style: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border: 1px solid #c7d0d8;
+      border-radius: 999px;
+      background: #eef2f5;
+      color: #44515c;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .headline-tools > summary::-webkit-details-marker { display: none; }
+    .headline-tools[open] > summary {
+      border-color: #b4bec8;
+      background: #e8edf1;
+    }
+    .headline-tools-body {
+      margin-top: 12px;
+      display: grid;
+      gap: 12px;
+    }
+    .status-badges {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .status-meta {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      border: 1px solid #c5ccd4;
+      background: #f8fafb;
+      color: var(--ink);
+    }
+    .status-badge.ok {
+      border-color: #bad5c4;
+      background: #f1f7f3;
+      color: var(--ok-ink);
+    }
+    .status-badge.warn {
+      border-color: #ded0b4;
+      background: #f8f3e8;
+      color: #7e6845;
+    }
+    .status-badge.info {
+      border-color: #cfd6de;
+      background: #eef2f5;
+      color: #5b6874;
+    }
+    .status-badge.ats-only {
+      border-color: #d7c7a4;
+      background: #fbf4e6;
+      color: #7a6131;
+    }
+    .ownership-strip { display: grid; gap: 10px; margin-top: 14px; }
+    .ownership-card {
+      border: 1px solid #d4dbe2;
+      border-radius: 12px;
+      background: #eceff2;
+      padding: 12px;
+    }
+    .ownership-card strong {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 13px;
+      letter-spacing: 0.01em;
+    }
+    .fact-list {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .fact-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 9px;
+      border-radius: 999px;
+      border: 1px solid #cfd6dd;
+      background: #f8fafb;
+      font-size: 12px;
+    }
+    .import-shell {
+      margin-top: 12px;
+      padding: 12px;
+      border: 1px solid #d4dbe2;
+      border-radius: 12px;
+      background: #f0f3f6;
+    }
+    .import-title {
+      margin: 0 0 6px 0;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .import-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 10px;
+    }
+    .review-panel {
+      margin-top: 12px;
+      border: 1px solid #dde4ea;
+      border-radius: 14px;
+      background: #f8fafc;
+      padding: 12px;
+    }
+    .review-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .review-section-title {
+      margin-top: 14px;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+    .review-card {
+      border: 1px solid #dce3ea;
+      border-radius: 12px;
+      background: #fff;
+      padding: 10px;
+    }
+    .review-card.changed {
+      background: #faf6ee;
+      border-color: #dbcdb2;
+    }
+    .review-card.choice-import {
+      background: #f1f7f3;
+      border-color: #b8d1c1;
+    }
+    .review-card.choice-keep {
+      background: #f8f0ee;
+      border-color: #d6bbb6;
+    }
+    .review-values {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .review-box {
+      min-height: 70px;
+      border: 1px solid #ded3c4;
+      border-radius: 10px;
+      padding: 8px;
+      background: #fffdf9;
+      white-space: pre-wrap;
+      font-size: 13px;
+    }
+    .review-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+    .review-toggle.active.accept {
+      background: #1f7a54;
+      color: #fff;
+      border-color: #1f7a54;
+    }
+    .review-toggle.active.reject {
+      background: #b53c2f;
+      color: #fff;
+      border-color: #b53c2f;
+    }
+    .review-footer {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: 12px;
+    }
+    .builder-layout {
+      display: grid;
+      grid-template-columns: 1.25fr minmax(380px, 0.95fr);
+      gap: 12px;
+      align-items: start;
+      min-height: 360px;
+    }
+    .panel {
+      padding: 14px;
+    }
+    .panel h3 {
+      margin: 0 0 8px 0;
+      font-size: 15px;
+      letter-spacing: 0.02em;
+    }
+    .editor-hint {
+      margin: 0 0 10px 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .editor-add-row {
+      display: grid;
+      grid-template-columns: minmax(220px, 1fr) auto;
+      gap: 8px;
+      align-items: center;
+      margin: 0 0 10px 0;
+    }
+    .blocks-root {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 120px;
+    }
+    .empty-note {
+      border: 1px dashed var(--line);
+      border-radius: 10px;
+      background: #eceff2;
+      color: var(--muted);
+      padding: 10px;
+      font-size: 13px;
+    }
+    .block {
+      border: 1px solid #b8c2cb;
+      border-radius: 12px;
+      background: #fcfcfd;
+      box-shadow: 0 3px 10px rgba(31, 41, 55, 0.05);
+      overflow: hidden;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .block:hover {
+      border-color: #95a2ae;
+      box-shadow: 0 8px 20px rgba(31, 41, 55, 0.08);
+    }
+    .block.dragging {
+      opacity: 0.6;
+      border-color: #8ea3b5;
+      box-shadow: 0 6px 18px rgba(31, 41, 55, 0.14);
+    }
+    .block.drop-before { border-top: 3px solid #4f6b7d; }
+    .block.drop-after { border-bottom: 3px solid #4f6b7d; }
+    .block-head {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      padding: 10px;
+      background: #edf1f4;
+      border-bottom: 1px solid #c9d1d9;
+      flex-wrap: wrap;
+    }
+    .drag-handle {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid #cfd9e2;
+      background: #fff;
+      color: #526575;
+      cursor: grab;
+      font-size: 16px;
+      line-height: 1;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .drag-handle:active { cursor: grabbing; }
+    .block-main {
+      flex: 1;
+      min-width: 200px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .block-main input[type="text"] { min-width: 220px; flex: 1; }
+    .block-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .block-summary {
+      max-width: 320px;
+      color: #586473;
+      font-size: 12px;
+      line-height: 1.35;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .block-body {
+      padding: 12px;
+      background: #f7f9fb;
+    }
+    .label {
+      font-size: 11px;
+      color: #5c6874;
+      margin-bottom: 5px;
+      display: block;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-weight: 700;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    input[type="text"], textarea, select {
+      font-size: 14px;
+      background: #fdfefe;
+      color: var(--ink);
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    input[type="text"]:focus-visible,
+    textarea:focus-visible,
+    select:focus-visible {
+      background: #ffffff;
+    }
+    textarea { min-height: 90px; resize: vertical; }
+    button, .button-link { font-size: 13px; line-height: 1.1; }
+    button.primary {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+    button.danger {
+      border-color: #dcc4bf;
+      color: var(--danger-ink);
+      background: #fbf3f1;
+    }
+    button.primary:hover:not(:disabled),
+    .button-link.primary:hover,
+    .hero-download:hover {
+      background: #414d58;
+      border-color: #414d58;
+      color: #ffffff;
+      box-shadow: 0 10px 22px rgba(65, 77, 88, 0.22);
+    }
+    button.danger:hover:not(:disabled) {
+      background: #f7e8e5;
+      border-color: #d2aaa3;
+      box-shadow: 0 0 0 3px rgba(210, 170, 163, 0.16);
+    }
+    .item-list, .timeline-list, .languages-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-bottom: 10px;
+    }
+    .item-row, .language-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+      padding: 8px;
+      border: 1px solid #d2dae2;
+      border-radius: 10px;
+      background: #fbfcfd;
+    }
+    .timeline-item {
+      border: 1px solid #ccd5dd;
+      border-radius: 10px;
+      padding: 10px;
+      background: #fdfefe;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    }
+    .timeline-grid {
+      display: grid;
+      grid-template-columns: 170px 1fr;
+      gap: 9px;
+      margin-bottom: 8px;
+    }
+    .timeline-bullets {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid #e0e6eb;
+    }
+    .tiny-btn {
+      padding: 5px 8px;
+      font-size: 12px;
+      border-radius: 7px;
+    }
+    .state {
+      min-height: 18px;
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 6px;
+    }
+    .state.ok { color: var(--ok-ink); }
+    .state.err { color: var(--danger-ink); }
+    .editor-panel {
+      min-height: 0;
+      overflow: visible;
+      padding-right: 0;
+      border-color: #adb7c1;
+    }
+    .editor-hint strong { color: #44515c; }
+    .preview-column {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+      position: sticky;
+      top: 12px;
+      max-height: calc(100vh - 24px);
+      overflow-y: auto;
+      padding-right: 2px;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      overscroll-behavior: contain;
+    }
+    .preview-column::-webkit-scrollbar { width: 0; height: 0; }
+    .resume-snapshot {
+      border: 1px solid #c9d0d8;
+      border-radius: 12px;
+      overflow: auto;
+      background: #eceff2;
+      min-height: 300px;
+      overscroll-behavior: contain;
+      position: relative;
+      padding: 10px;
+      --snapshot-scale: 0.78;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    .resume-snapshot::-webkit-scrollbar { width: 0; height: 0; }
+    .snap-page { display: grid; grid-template-columns: 35% 65%; min-height: 460px; }
+    .snap-side {
+      background: #5b6672;
+      color: #ffffff;
+      padding: 10px;
+      font-size: 9px;
+      overflow: visible;
+    }
+    .snap-avatar {
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      margin: 0 auto 9px auto;
+      border: 2px solid #f4f5f7;
+      background: radial-gradient(circle at 35% 25%, #a7b3c6 0%, #76849c 55%, #5b6678 100%);
+    }
+    .snap-side-section { margin-bottom: 8px; }
+    .snap-side-section h4 {
+      margin: 0 0 3px 0;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-size: 8px;
+      color: #ecf2ff;
+    }
+    .snap-side-block-title {
+      margin: 0 0 4px 0;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-size: 8px;
+      color: #ecf2ff;
+    }
+    .snap-side-section ul { margin: 0; padding: 0; list-style: none; }
+    .snap-side-section li {
+      margin-bottom: 2px;
+      opacity: 0.95;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .snap-main {
+      background: #fff;
+      padding: 12px 10px;
+      color: #333;
+      font-size: 9px;
+      overflow: visible;
+    }
+    .snap-main h1 {
+      margin: 0 0 6px 0;
+      font-size: 14px;
+      letter-spacing: 0.08em;
+      color: #1f2a37;
+    }
+    .snap-summary { margin: 0 0 8px 0; color: #4c5563; line-height: 1.35; }
+    .snap-main-section h3 {
+      margin: 0 0 5px 0;
+      text-transform: uppercase;
+      font-size: 9px;
+      letter-spacing: 0.06em;
+      color: #2b3648;
+      border-top: 1px solid #d6dde8;
+      padding-top: 5px;
+    }
+    .snap-tl-row {
+      display: grid;
+      grid-template-columns: 40px 10px 1fr;
+      gap: 4px;
+      margin-bottom: 4px;
+      align-items: start;
+    }
+    .snap-date { color: #4c5563; font-size: 8px; }
+    .snap-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      border: 1px solid #364152;
+      margin-top: 2px;
+    }
+    .snap-job { font-weight: 700; color: #2b3648; }
+    .snap-sub { color: #4c5563; }
+    .snap-block { margin-bottom: 8px; }
+    .snap-block:last-child { margin-bottom: 0; }
+    .snap-list {
+      margin: 0;
+      padding: 0 0 0 12px;
+      color: #445064;
+    }
+    .snap-list li { margin-bottom: 2px; }
+    .snap-paragraph {
+      margin: 0;
+      color: #445064;
+      line-height: 1.35;
+      white-space: pre-wrap;
+    }
+    .snap-lang-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 5px;
+      margin-bottom: 2px;
+      color: #445064;
+    }
+    .snap-lang-dots { letter-spacing: 0.05em; }
+    .snap-side .snap-list {
+      color: #eef3ff;
+      padding-left: 11px;
+    }
+    .snap-side .snap-list li {
+      white-space: normal;
+      overflow: visible;
+      text-overflow: clip;
+    }
+    .snap-side .snap-paragraph { color: #eef3ff; }
+    .snap-side .snap-lang-row { color: #eef3ff; }
+    .snap-side .snap-date,
+    .snap-side .snap-sub { color: #dbe6ff; }
+    .snap-side .snap-job { color: #ffffff; }
+    .snap-side .snap-dot {
+      border-color: #f1f5ff;
+      background: #ffffff;
+    }
+    .builder-preview-text { min-height: 170px; background: #fffdf9; }
+    .secondary-note {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border: 1px solid #d3dae2;
+      border-radius: 12px;
+      background: #eef2f5;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .secondary-note.ats-only-note {
+      border-color: #d8c8a9;
+      background: #fbf4e6;
+      color: #6b5730;
+    }
+    .snapshot-note {
+      margin: 0 0 10px 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+    {% include "_resume_document_css.html" %}
+    .resume-snapshot .rd-page {
+      min-height: auto;
+      zoom: var(--snapshot-scale);
+    }
+    .resume-snapshot .rd-sidebar,
+    .resume-snapshot .rd-main {
+      min-width: 0;
+    }
+    @supports not (zoom: 1) {
+      .resume-snapshot .rd-page {
+        transform: scale(var(--snapshot-scale));
+        transform-origin: top left;
+        width: calc(100% / var(--snapshot-scale));
+      }
+    }
+    @media (max-width: 1240px) {
+      .builder-layout { grid-template-columns: 1fr; }
+      .editor-panel,
+      .preview-column {
+        max-height: none !important;
+        height: auto !important;
+        overflow: visible;
+      }
+      .preview-column {
+        position: static;
+        top: auto;
+      }
+    }
+    @media (max-width: 720px) {
+      body { padding: 10px; }
+      .timeline-grid { grid-template-columns: 1fr; }
+      .editor-add-row { grid-template-columns: 1fr; }
+      .ownership-strip { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell resume-builder-shell">
+    {% include "_app_nav.html" %}
+
+  <section class="page-hero headline">
+    <div class="headline-top">
+      <div>
+        <div class="page-kicker">{{ t("nav.resume_builder") }}</div>
+        <h1 class="page-title">{{ t("resume_builder.title") }}</h1>
+        <div class="muted">{{ t("resume_builder.profile_line", value=(profile.full_name or t("resume_builder.profile_empty"))) }}</div>
+        <div class="page-subtitle hero-summary">{{ t("resume_builder.subtitle") }}</div>
+        <div class="status-badges">
+          <div class="status-badge ats-only">{{ t("resume_builder.state.can_export") }}</div>
+        </div>
+      </div>
+      <div class="hero-actions">
+        <a id="downloadBuilderPdfLink" class="button-link primary hero-download" href="{{ pdf_preview_url }}" target="_blank" rel="noopener noreferrer">{{ t("resume_builder.download_pdf") }}</a>
+      </div>
+    </div>
+    <details class="headline-tools">
+      <summary>{{ t("resume_builder.tools.toggle") }}</summary>
+      <div class="headline-tools-body">
+        <div class="hero-meta-row">
+          {% if source_doc %}
+            <span class="fact-pill">{{ t("resume_builder.source", value=(source_doc.original_name or source_doc.stored_name)) }}</span>
+          {% else %}
+            <span class="status-badge warn">{{ t("resume_builder.source_missing") }}</span>
+          {% endif %}
+          <span class="fact-pill">{{ t("resume_builder.blocks", count=(builder.blocks or [])|length) }}</span>
+          {% if source_doc %}<span class="fact-pill">{{ t("resume_builder.pdf_attached") }}</span>{% endif %}
+        </div>
+        <div class="ownership-strip">
+          <div class="ownership-card">
+            <strong>{{ t("resume_builder.ownership.builder") }}</strong>
+            <div class="muted">{{ t("resume_builder.ownership.builder_hint") }}</div>
+            <div class="fact-list">
+              {% if builder_persisted %}<span class="fact-pill">{{ t("resume_builder.state.baseline_saved") }}</span>{% endif %}
+              {% if builder_has_backup %}<span class="fact-pill">{{ t("resume_builder.state.has_backup") }}</span>{% endif %}
+              {% if profile.full_name %}<span class="fact-pill">{{ t("resume_builder.fact.name", value=profile.full_name) }}</span>{% endif %}
+              {% if profile.email %}<span class="fact-pill">{{ t("resume_builder.fact.email", value=profile.email) }}</span>{% endif %}
+              <span class="fact-pill">{{ t("resume_builder.state.can_export") }}</span>
+            </div>
+          </div>
+        </div>
+        <div class="status-badges">
+          {% if builder_persisted %}
+            <div class="status-badge ok">{{ t("resume_builder.status.saved") }}</div>
+          {% else %}
+            <div class="status-badge warn">{{ t("resume_builder.status.preview") }}</div>
+          {% endif %}
+          {% if pending_import %}
+            <div class="status-badge info">{{ t("resume_builder.status.import_review") }}</div>
+          {% endif %}
+          {% if builder_has_backup %}
+            <div class="status-badge info">{{ t("resume_builder.status.backup") }}</div>
+          {% endif %}
+        </div>
+        <div class="muted status-meta">
+          <span id="builderSavedAtLabel"{% if not builder_saved_at_text %} style="display:none;"{% endif %}>
+            {{ t("resume_builder.last_saved") }}
+            <span id="builderSavedAtValue" data-raw="{{ builder_saved_at_raw }}">{{ builder_saved_at_text }}</span>
+          </span>
+          <span id="builderBackupAtLabel"{% if not builder_backup_at_text %} style="display:none;"{% endif %}>
+            {{ t("resume_builder.last_backup") }}
+            <span id="builderBackupAtValue" data-raw="{{ builder_backup_at_raw }}">{{ builder_backup_at_text }}</span>
+          </span>
+        </div>
+        <div class="import-shell">
+          <div class="import-title">
+            {{ t("resume_builder.import.title") }}
+            <span class="status-badge warn" style="margin-left:8px;">{{ t("resume_builder.import.raw_badge") }}</span>
+          </div>
+          <div class="muted">{{ t("resume_builder.import.subtitle") }}</div>
+          <form method="post" action="{{ import_url }}" enctype="multipart/form-data" class="import-form">
+            <input type="file" name="file" accept="application/pdf,.pdf" required />
+            <button type="submit">{{ t("resume_builder.import.upload") }}</button>
+          </form>
+        </div>
+        <div class="secondary-note ats-only-note">
+          {{ t("resume_builder.pdf.scope_note") }}
+        </div>
+      </div>
+    </details>
+    {% if pending_import %}
+      <form method="post" action="{{ import_review_url }}" class="review-panel">
+        <div style="font-weight:700;">{{ t("resume_builder.import.review.title") }}</div>
+        <div class="muted" style="margin-top:6px;">
+          {{ t("resume_builder.import.review.file", value=(pending_import.original_name or pending_import.stored_name)) }}
+          {{ t("resume_builder.import.review.keep_default") }}
+        </div>
+        <div class="review-section-title">{{ t("resume_builder.import.review.core") }}</div>
+        <div class="review-grid">
+          {% for row in pending_review_rows if row.field != 'skills_text' %}
+            <div
+              class="review-card{% if row.different %} changed{% endif %}{% if row.default_decision == 'keep' and row.different %} choice-keep{% endif %}"
+              data-review-card
+            >
+              <input type="hidden" name="decision_{{ row.field }}" value="{{ row.default_decision }}" data-review-input />
+              <div style="font-weight:700;">{{ row.label }}</div>
+              <div class="review-values">
+                <div>
+                  <div class="muted">{{ t("resume_builder.import.review.current") }}</div>
+                  <div class="review-box">{{ row.current_value or "—" }}</div>
+                </div>
+                <div>
+                  <div class="muted">{{ t("resume_builder.import.review.from_pdf") }}</div>
+                  <div class="review-box">{{ row.imported_value or "—" }}</div>
+                </div>
+              </div>
+              {% if row.different %}
+                <div class="review-actions">
+                  {% if row.can_import %}
+                    <button type="button" class="review-toggle accept" data-review-set="import">{{ t("resume_builder.import.review.accept") }}</button>
+                  {% endif %}
+                  <button type="button" class="review-toggle reject active" data-review-set="keep">{{ t("resume_builder.import.review.keep") }}</button>
+                </div>
+              {% else %}
+                <div class="muted" style="margin-top:8px;">{{ t("resume_builder.import.review.no_changes") }}</div>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+        {% for row in pending_review_rows if row.field == 'skills_text' %}
+          <div class="review-section-title">{{ t("resume_builder.import.review.skills") }}</div>
+          <div class="review-grid">
+            <div
+              class="review-card{% if row.different %} changed{% endif %}{% if row.default_decision == 'keep' and row.different %} choice-keep{% endif %}"
+              data-review-card
+            >
+              <input type="hidden" name="decision_{{ row.field }}" value="{{ row.default_decision }}" data-review-input />
+              <div style="font-weight:700;">{{ row.label }}</div>
+              <div class="review-values">
+                <div>
+                  <div class="muted">{{ t("resume_builder.import.review.current") }}</div>
+                  <div class="review-box">{{ row.current_value or "—" }}</div>
+                </div>
+                <div>
+                  <div class="muted">{{ t("resume_builder.import.review.from_pdf") }}</div>
+                  <div class="review-box">{{ row.imported_value or "—" }}</div>
+                </div>
+              </div>
+              {% if row.different %}
+                <div class="review-actions">
+                  {% if row.can_import %}
+                    <button type="button" class="review-toggle accept" data-review-set="import">{{ t("resume_builder.import.review.accept") }}</button>
+                  {% endif %}
+                  <button type="button" class="review-toggle reject active" data-review-set="keep">{{ t("resume_builder.import.review.keep") }}</button>
+                </div>
+              {% else %}
+                <div class="muted" style="margin-top:8px;">{{ t("resume_builder.import.review.no_changes") }}</div>
+              {% endif %}
+            </div>
+          </div>
+        {% endfor %}
+        <div class="panel" style="margin-top:12px; padding:10px;">
+          <h3 style="margin-bottom:6px;">{{ t("resume_builder.import.preview_text") }}</h3>
+          <textarea class="builder-preview-text" readonly>{{ pending_preview_text }}</textarea>
+          <p class="muted">{{ t("resume_builder.import.preview_hint") }}</p>
+        </div>
+        <div class="review-footer">
+          <button type="submit" name="action" value="apply" class="primary">{{ t("resume_builder.import.apply") }}</button>
+          <button type="submit" name="action" value="discard" class="danger">{{ t("resume_builder.import.discard") }}</button>
+        </div>
+      </form>
+    {% endif %}
+    <div class="state" id="builderState"></div>
+  </section>
+
+    <div class="builder-layout">
+    <div id="editorPanel" class="panel editor-panel">
+      <h3>{{ t("resume_builder.editor.title") }}</h3>
+      <p class="editor-hint">{{ t("resume_builder.editor.hint") }}</p>
+      <div class="editor-toolbar">
+        <div class="editor-toolbar-actions">
+          <button type="button" id="saveBuilderBtn" class="primary">{{ t("resume_builder.save") }}</button>
+          {% if builder_has_backup %}
+            <form method="post" action="{{ restore_backup_url }}" style="display:inline-flex; margin:0;">
+              <button type="submit" id="restoreBackupBtn">{{ t("resume_builder.restore") }}</button>
+            </form>
+          {% endif %}
+        </div>
+        <div class="editor-toolbar-meta">
+          <label class="muted" style="display: inline-flex; align-items: center; gap: 6px;">
+            <input id="autoSaveToggle" type="checkbox" checked />
+            {{ t("resume_builder.autosave") }}
+          </label>
+        </div>
+      </div>
+      <div class="editor-add-row">
+        <select id="newBlockPreset">
+          <option value="profile">{{ t("resume_builder.block_type.profile") }}</option>
+          <option value="experience">{{ t("resume_builder.block_type.experience") }}</option>
+          <option value="education">{{ t("resume_builder.block_type.education") }}</option>
+          <option value="skills">{{ t("resume_builder.block_type.skills") }}</option>
+          <option value="languages">{{ t("resume_builder.block_type.languages") }}</option>
+          <option value="courses">{{ t("resume_builder.block_type.courses") }}</option>
+          <option value="custom_list">{{ t("resume_builder.block_type.custom_list") }}</option>
+          <option value="custom_paragraph">{{ t("resume_builder.block_type.custom_paragraph") }}</option>
+        </select>
+        <button type="button" id="addBlockBtn">{{ t("resume_builder.add_block") }}</button>
+      </div>
+      <div id="blocksRoot" class="blocks-root"></div>
+    </div>
+    <div id="previewColumn" class="preview-column">
+      <div id="snapshotPanel" class="panel">
+        <h3>{{ t("resume_builder.snapshot.title") }}</h3>
+        <p class="snapshot-note">{{ t("resume_builder.snapshot.note") }}</p>
+        <div id="resumeSnapshot" class="resume-snapshot">{{ resume_preview_html|safe }}</div>
+      </div>
+      <details class="panel">
+        <summary style="cursor:pointer; font-weight:700;">{{ t("resume_builder.drafts_text") }}</summary>
+        <div style="margin-top:10px;">
+          <textarea id="builderPreview" class="builder-preview-text" readonly>{{ preview_text }}</textarea>
+          <p class="muted">{{ t("resume_builder.drafts_text_hint") }}</p>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <script type="application/json" id="builder-data">{{ builder|tojson }}</script>
+  <script type="application/json" id="resume-builder-messages">
+    {
+      "add_bullet": {{ t("resume_builder.js.add_bullet")|tojson }},
+      "add_course": {{ t("resume_builder.js.add_course")|tojson }},
+      "add_entry": {{ t("resume_builder.js.add_entry")|tojson }},
+      "add_language": {{ t("resume_builder.js.add_language")|tojson }},
+      "add_line": {{ t("resume_builder.js.add_line")|tojson }},
+      "collapse_block": {{ t("resume_builder.js.collapse_block")|tojson }},
+      "confirm_restore_backup": {{ t("resume_builder.js.confirm_restore_backup")|tojson }},
+      "delete": {{ t("resume_builder.js.delete")|tojson }},
+      "delete_entry": {{ t("resume_builder.js.delete_entry")|tojson }},
+      "drag_block": {{ t("resume_builder.js.drag_block")|tojson }},
+      "duplicate": {{ t("resume_builder.js.duplicate")|tojson }},
+      "empty_blocks": {{ t("resume_builder.js.empty_blocks")|tojson }},
+      "empty_list": {{ t("resume_builder.js.empty_list")|tojson }},
+      "empty_paragraph": {{ t("resume_builder.js.empty_paragraph")|tojson }},
+      "entries_count_prefix": {{ t("resume_builder.js.entries_count_prefix")|tojson }},
+      "expand_block": {{ t("resume_builder.js.expand_block")|tojson }},
+      "fields_count_prefix": {{ t("resume_builder.js.fields_count_prefix")|tojson }},
+      "items_count_prefix": {{ t("resume_builder.js.items_count_prefix")|tojson }},
+      "kind_languages": {{ t("resume_builder.js.kind.languages")|tojson }},
+      "kind_list": {{ t("resume_builder.js.kind.list")|tojson }},
+      "kind_paragraph": {{ t("resume_builder.js.kind.paragraph")|tojson }},
+      "kind_personal": {{ t("resume_builder.js.kind.personal")|tojson }},
+      "kind_timeline": {{ t("resume_builder.js.kind.timeline")|tojson }},
+      "no_data": {{ t("resume_builder.js.no_data")|tojson }},
+      "no_entries": {{ t("resume_builder.js.no_entries")|tojson }},
+      "no_languages": {{ t("resume_builder.js.no_languages")|tojson }},
+      "personal_exists": {{ t("resume_builder.js.personal_exists")|tojson }},
+      "personal_address": {{ t("resume_builder.js.personal.address")|tojson }},
+      "personal_birth_date": {{ t("resume_builder.js.personal.birth_date")|tojson }},
+      "personal_birth_place": {{ t("resume_builder.js.personal.birth_place")|tojson }},
+      "personal_driving_license": {{ t("resume_builder.js.personal.driving_license")|tojson }},
+      "personal_email": {{ t("resume_builder.js.personal.email")|tojson }},
+      "personal_gender": {{ t("resume_builder.js.personal.gender")|tojson }},
+      "personal_marital_status": {{ t("resume_builder.js.personal.marital_status")|tojson }},
+      "personal_name": {{ t("resume_builder.js.personal.name")|tojson }},
+      "personal_phone": {{ t("resume_builder.js.personal.phone")|tojson }},
+      "placeholder_course_line1": {{ t("resume_builder.js.placeholder_course_line1")|tojson }},
+      "placeholder_course_line2": {{ t("resume_builder.js.placeholder_course_line2")|tojson }},
+      "placeholder_date_range": {{ t("resume_builder.js.placeholder_date_range")|tojson }},
+      "placeholder_language": {{ t("resume_builder.js.placeholder_language")|tojson }},
+      "placeholder_line": {{ t("resume_builder.js.placeholder_line")|tojson }},
+      "placeholder_section_key": {{ t("resume_builder.js.placeholder_section_key")|tojson }},
+      "placeholder_section_text": {{ t("resume_builder.js.placeholder_section_text")|tojson }},
+      "placeholder_section_title": {{ t("resume_builder.js.placeholder_section_title")|tojson }},
+      "placeholder_subtitle": {{ t("resume_builder.js.placeholder_subtitle")|tojson }},
+      "placeholder_title": {{ t("resume_builder.js.placeholder_title")|tojson }},
+      "placeholder_value": {{ t("resume_builder.js.placeholder_value")|tojson }},
+      "section_copy_suffix": {{ t("resume_builder.js.section_copy_suffix")|tojson }},
+      "section_default": {{ t("resume_builder.js.section_default")|tojson }},
+      "section_title_courses": {{ t("resume_builder.js.section_title.courses")|tojson }},
+      "section_title_custom": {{ t("resume_builder.js.section_title.custom")|tojson }},
+      "section_title_education": {{ t("resume_builder.js.section_title.education")|tojson }},
+      "section_title_experience": {{ t("resume_builder.js.section_title.experience")|tojson }},
+      "section_title_languages": {{ t("resume_builder.js.section_title.languages")|tojson }},
+      "section_title_personal": {{ t("resume_builder.js.section_title.personal")|tojson }},
+      "section_title_profile": {{ t("resume_builder.js.section_title.profile")|tojson }},
+      "section_title_skills": {{ t("resume_builder.js.section_title.skills")|tojson }},
+      "level_none": {{ t("resume_builder.js.level_none")|tojson }},
+      "level_value": {{ t("resume_builder.js.level_value")|tojson }},
+      "save_before_pdf": {{ t("resume_builder.js.save_before_pdf")|tojson }},
+      "state_conflict": {{ t("resume_builder.js.state_conflict")|tojson }},
+      "state_dirty": {{ t("resume_builder.js.state_dirty")|tojson }},
+      "state_save_error": {{ t("resume_builder.js.state_save_error")|tojson }},
+      "state_saved": {{ t("resume_builder.js.state_saved")|tojson }},
+      "state_saving": {{ t("resume_builder.js.state_saving")|tojson }}
+    }
+  </script>
+  <script
+    id="resume-builder-config"
+    data-save-url="/resume-builder/save"
+    data-preview-fragment-url="{{ preview_fragment_url }}"
+    data-pdf-preview-url="{{ pdf_preview_url }}"
+  ></script>
+  <script src="{{ asset_url('dom_helpers.js') }}"></script>
+  <script src="{{ asset_url('resume_builder.js') }}"></script>
+  </div>
+</body>
+</html>

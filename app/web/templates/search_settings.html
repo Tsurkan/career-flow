@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{ t("settings.search.title") }}</title>
+  {% include "_workspace_shell_css.html" %}
+  <style>
+    .settings-grid {
+      display: grid;
+      gap: 14px;
+      grid-template-columns: minmax(0, 1.2fr) minmax(320px, 0.8fr);
+      align-items: start;
+    }
+    .settings-stack {
+      display: grid;
+      gap: 14px;
+    }
+    .settings-form-grid {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .field-span-2 {
+      grid-column: 1 / -1;
+    }
+    .panel-head {
+      display: grid;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .panel-title {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin: 0;
+      font-weight: 700;
+    }
+    .panel-subtitle {
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 0.94rem;
+    }
+    .hero-outline {
+      color: var(--muted);
+      line-height: 1.5;
+      max-width: 960px;
+    }
+    .field-stack {
+      display: grid;
+      gap: 8px;
+    }
+    .field-inline {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 10px;
+      align-items: center;
+    }
+    .field-inline label {
+      margin: 0;
+      white-space: nowrap;
+    }
+    .field-inline input {
+      min-width: 0;
+      width: 100%;
+    }
+    .field-stack label {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #44515c;
+    }
+    .placeholder-label {
+      display: inline-flex;
+      width: fit-content;
+      cursor: help;
+      text-decoration: underline dotted #94a3b8;
+      text-underline-offset: 3px;
+    }
+    .field-checkbox {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .field-checkbox input[type="checkbox"] {
+      margin-top: 2px;
+    }
+    .helper-text {
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.45;
+    }
+    .notice-box {
+      border: 1px solid var(--ok-line);
+      border-radius: 14px;
+      background: var(--ok-bg);
+      color: var(--ok-ink);
+      padding: 12px 14px;
+      line-height: 1.45;
+    }
+    .notice-box.notice-error {
+      border-color: #f2c4c4;
+      background: #fff1f1;
+      color: #8f2d2d;
+    }
+    .code-shell {
+      border: 1px solid #ccd3da;
+      border-radius: 14px;
+      background: #f8fafb;
+      padding: 12px 14px;
+      overflow: auto;
+    }
+    .code-shell code,
+    .code-shell pre {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: Consolas, "Cascadia Code", monospace;
+      font-size: 0.9rem;
+      line-height: 1.5;
+      color: #31404b;
+    }
+    .preview-section {
+      display: grid;
+      gap: 10px;
+    }
+    .preview-card {
+      border: 1px solid #d0d6dc;
+      border-radius: 16px;
+      background: #f7f9fb;
+      padding: 14px 16px;
+      display: grid;
+      gap: 10px;
+    }
+    .preview-card summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .preview-card summary::-webkit-details-marker {
+      display: none;
+    }
+    .preview-body {
+      display: grid;
+      gap: 10px;
+    }
+    .toolbar-note {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    @media (max-width: 1120px) {
+      .settings-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    @media (max-width: 760px) {
+      .settings-form-grid {
+        grid-template-columns: 1fr;
+      }
+      .field-inline {
+        grid-template-columns: 1fr;
+        align-items: start;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    {% include "_app_nav.html" %}
+
+    <section class="page-hero">
+      <div class="workspace-toolbar">
+        <div class="workspace-toolbar-left">
+          <div>
+            <div class="page-kicker">{{ t("nav.settings") }}</div>
+            <h1 class="page-title">{{ t("settings.search.title") }}</h1>
+          </div>
+        </div>
+      </div>
+      <div class="hero-outline">{{ t("settings.search.subtitle") }}</div>
+    </section>
+
+    {% if notice == "filters_saved" %}
+      <div class="notice-box" data-auto-dismiss-ms="60000">{{ t("settings.filters.saved") }}</div>
+    {% elif notice == "filters_invalid" %}
+      <div class="notice-box notice-error">{{ t("settings.filters.invalid") }}</div>
+    {% elif notice == "scoring_saved" %}
+      <div class="notice-box" data-auto-dismiss-ms="60000">{{ t("settings.scoring.saved") }}</div>
+    {% elif notice == "scoring_invalid" %}
+      <div class="notice-box notice-error">{{ t("settings.scoring.invalid") }}</div>
+    {% endif %}
+
+    <div class="settings-grid">
+      <div class="settings-stack">
+        <section class="panel">
+          <div class="panel-head">
+            <div class="panel-title">{{ t("settings.search.section.common") }}</div>
+            <div class="panel-subtitle">{{ t("settings.search.save_hint") }}</div>
+          </div>
+          <form method="post" action="/settings/search" id="search-settings-form" class="field-stack">
+            <input type="hidden" name="settings_section" value="common" />
+            <div class="settings-form-grid">
+              <div class="field-inline">
+                <label for="search-city">{{ t("settings.search.city") }}</label>
+                <input id="search-city" type="text" name="city" value="{{ city }}" />
+              </div>
+              <div class="field-inline">
+                <label for="search-radius">{{ t("settings.search.radius") }}</label>
+                <input id="search-radius" type="number" name="radius_km" value="{{ radius_km }}" min="0" max="2000" />
+              </div>
+              <div class="field-stack field-span-2">
+                <label>{{ t("settings.search.arbeitnow_city_targets") }}</label>
+                <textarea name="arbeitnow_city_targets" rows="3" placeholder="{{ t("settings.search.arbeitnow_city_targets.placeholder") }}">{{ arbeitnow_city_targets }}</textarea>
+              </div>
+              <div class="field-stack field-span-2">
+                <label>{{ t("settings.search.keywords") }}</label>
+                <textarea name="keywords" rows="4" placeholder="{{ t("settings.search.keywords.placeholder") }}">{{ keywords }}</textarea>
+              </div>
+              <div class="field-inline">
+                <label for="ba-branche">{{ t("settings.search.ba_branche") }}</label>
+                <input id="ba-branche" type="number" name="ba_branche" value="{{ ba_branche }}" min="1" max="9999" title="{{ t('settings.search.ba_branche.help') }}" />
+              </div>
+              <div class="field-stack field-span-2">
+                <label>{{ t("settings.search.sources") }}</label>
+                {% for source in available_ingest_sources %}
+                  <label class="field-checkbox">
+                    <input type="checkbox" name="enabled_sources" value="{{ source.key }}" {% if source.enabled %}checked{% endif %} />
+                    <span>{% if source.label_key %}{{ t(source.label_key) }}{% else %}{{ source.label }}{% endif %}</span>
+                  </label>
+                {% endfor %}
+                <div class="helper-text">{{ t("settings.search.sources.help") }}</div>
+              </div>
+              <div class="field-stack field-span-2">
+                <label class="placeholder-label" title="{{ t('translation.placeholder.body') }}" aria-label="{{ t('translation.placeholder.body') }}">{{ t("translation.placeholder.title") }}</label>
+              </div>
+            </div>
+            <div class="toolbar-note">
+              <button type="submit" class="primary">{{ t("settings.search.save") }}</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div class="panel-title">{{ t("settings.search.section.scoring") }}</div>
+            <div class="panel-subtitle">{{ t("settings.scoring.note") }}</div>
+          </div>
+          <form method="post" action="/settings/scoring" class="field-stack">
+            <div class="settings-form-grid">
+              <div class="field-stack field-span-2">
+                <label>{{ t("settings.scoring.bonus_terms") }}</label>
+                <textarea name="score_bonus_terms" rows="6" placeholder="{{ t("settings.scoring.bonus_terms.placeholder") }}">{{ score_bonus_terms }}</textarea>
+              </div>
+              <div class="field-stack field-span-2">
+                <label>{{ t("settings.scoring.penalty_terms") }}</label>
+                <textarea name="score_penalty_terms" rows="4" placeholder="{{ t("settings.scoring.penalty_terms.placeholder") }}">{{ score_penalty_terms }}</textarea>
+              </div>
+            </div>
+            <div class="toolbar-note">
+              <button type="submit" class="primary">{{ t("settings.scoring.save") }}</button>
+            </div>
+          </form>
+        </section>
+      </div>
+
+      <div class="settings-stack">
+        <section class="panel">
+          <div class="panel-head">
+            <div class="panel-title">{{ t("settings.search.section.filters") }}</div>
+            <div class="panel-subtitle">{{ t("settings.filters.note") }}</div>
+          </div>
+          <form method="post" action="/settings/filters" class="field-stack">
+            <div class="settings-form-grid">
+              <div class="field-stack field-span-2">
+                <label>{{ t("settings.filters.exclude_terms") }}</label>
+                <textarea name="exclude_terms" rows="6">{{ exclude_terms }}</textarea>
+              </div>
+              <div class="field-stack field-span-2">
+                <label>{{ t("settings.filters.exclude_partial_terms") }}</label>
+                <textarea name="exclude_partial_terms" rows="6">{{ exclude_partial_terms }}</textarea>
+              </div>
+            </div>
+            <div class="toolbar-note">
+              <button type="submit" class="primary">{{ t("settings.filters.save") }}</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div class="panel-title">{{ t("settings.search.section.gmail") }}</div>
+            <div class="panel-subtitle">{{ t("settings.search.gmail.subtitle") }}</div>
+          </div>
+          {% if gmail_configured and not gmail_enabled %}
+            <div class="notice-box notice-error">
+              <div>{{ t("settings.search.gmail.invalid") }}</div>
+              {% for error_key in gmail_errors %}
+                <div>{{ t("settings.search.gmail_error." + error_key) }}</div>
+              {% endfor %}
+            </div>
+          {% elif gmail_enabled %}
+            <div class="notice-box">{{ t("settings.search.gmail.enabled") }}</div>
+          {% else %}
+            <div class="helper-text">{{ t("settings.search.gmail.disabled") }}</div>
+          {% endif %}
+          <form method="post" action="/settings/search" class="field-stack">
+            <input type="hidden" name="settings_section" value="gmail" />
+            <div class="settings-form-grid">
+              <div class="field-inline">
+                <label for="gmail-max-messages">{{ t("settings.search.gmail_max_messages") }}</label>
+                <input id="gmail-max-messages" type="number" name="gmail_max_messages" value="{{ gmail_max_messages }}" min="1" max="10000" />
+              </div>
+              <div class="field-stack field-span-2">
+                <label for="gmail-label">{{ t("settings.search.gmail_label") }}</label>
+                <input id="gmail-label" type="text" name="gmail_label" value="{{ gmail_label }}" />
+              </div>
+              <div class="field-stack field-span-2">
+                <label for="gmail-query">{{ t("settings.search.gmail_query") }}</label>
+                <input id="gmail-query" type="text" name="gmail_query" value="{{ gmail_query }}" />
+              </div>
+              <div class="field-stack field-span-2">
+                <label for="gmail-credentials-file">{{ t("settings.search.gmail_credentials_file") }}</label>
+                <input id="gmail-credentials-file" type="text" name="gmail_credentials_file" value="{{ gmail_credentials_file }}" />
+              </div>
+            </div>
+            <div class="toolbar-note">
+              <button type="submit" class="primary">{{ t("settings.search.save") }}</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div class="panel-title">{{ t("settings.search.preview.title") }}</div>
+            <div class="panel-subtitle">{{ t("settings.search.preview.note") }}</div>
+          </div>
+
+          <div class="preview-section">
+            <details class="preview-card">
+              <summary>
+                <span>{{ t("settings.search.section.ba") }}</span>
+              </summary>
+              <div class="preview-body">
+                <div class="helper-text">{{ t("settings.search.ba.note.single_keyword") }}</div>
+                <div class="code-shell"><code>{{ ba_sample_url }}</code></div>
+              </div>
+            </details>
+
+            <details class="preview-card">
+              <summary>
+                <span>{{ t("settings.search.section.jooble") }}</span>
+              </summary>
+              <div class="preview-body">
+                <div class="code-shell"><code>{{ jooble_sample_url }}</code></div>
+                <div class="code-shell"><pre>{{ jooble_sample_body }}</pre></div>
+              </div>
+            </details>
+
+            <details class="preview-card">
+              <summary>
+                <span>{{ t("settings.search.section.arbeitnow") }}</span>
+              </summary>
+              <div class="preview-body">
+                <div class="code-shell"><code>{{ arbeitnow_sample_url }}</code></div>
+              </div>
+            </details>
+
+            <details class="preview-card">
+              <summary>
+                <span>{{ t("settings.search.section.kleinanzeigen") }}</span>
+              </summary>
+              <div class="preview-body">
+                <div class="helper-text">{{ t("settings.search.kleinanzeigen.note") }}</div>
+                <div class="code-shell"><code>{{ kleinanzeigen_sample_url }}</code></div>
+              </div>
+            </details>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  {% include "_preserve_scroll_inline.html" %}
+  <script type="application/json" id="search-settings-messages">
+    {
+      "simple_separator": {{ t("settings.filters.js.simple_separator")|tojson }},
+      "simple_weight": {{ t("settings.filters.js.simple_weight")|tojson }},
+      "scoring_duplicate_weight": {{ t("settings.scoring.js.duplicate_weight")|tojson }},
+      "scoring_empty_term": {{ t("settings.scoring.js.empty_term")|tojson }},
+      "scoring_format": {{ t("settings.scoring.js.format")|tojson }},
+      "scoring_separator": {{ t("settings.scoring.js.separator")|tojson }}
+    }
+  </script>
+  <script src="{{ asset_url('search_settings_page.js') }}"></script>
+</body>
+</html>

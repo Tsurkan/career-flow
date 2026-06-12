@@ -1,0 +1,18 @@
+{% from "_pagination.html" import pagination_block with context %}
+{% macro jobs_page_url(page_value) -%}
+  /jobs?{% if base_query %}{{ base_query }}&{% endif %}page={{ page_value }}
+{%- endmacro %}
+
+<section class="jobs-section" id="jobs-list-top">
+  {% if items|length == 0 %}
+    <div class="job-empty">{{ t("jobs.empty") }}</div>
+  {% else %}
+    <div class="jobs-list">
+      {% for j in items %}
+        {% include "jobs/_job_card.html" %}
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  {{ pagination_block(page, total_pages, page_links, jobs_page_url, "jobs-list-top") }}
+</section>

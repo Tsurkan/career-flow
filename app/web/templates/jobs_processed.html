@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{ t("jobs.processed.title") }}</title>
+  {% include "_workspace_shell_css.html" %}
+  <style>
+    .processed-summary {
+      display: grid;
+      gap: 14px;
+    }
+    .response-reopen {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .response-reopen[hidden],
+    .reopen-form[hidden] {
+      display: none !important;
+    }
+    .reopen-trigger {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid #c7cdd4;
+      background: rgba(248, 250, 252, 0.96);
+      color: #56616d;
+      font-size: 0.8rem;
+      font-weight: 600;
+      line-height: 1;
+      cursor: pointer;
+      transition: background .14s ease, border-color .14s ease, color .14s ease;
+    }
+    .reopen-trigger:hover {
+      background: #f1f4f7;
+      border-color: #aab4bf;
+      color: #3f4b57;
+    }
+    .reopen-form {
+      display: inline-flex;
+      align-items: center;
+    }
+    .reopen-select {
+      min-width: 170px;
+      width: auto;
+      padding-right: 28px;
+      background: rgba(255, 255, 255, 0.95);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    {% include "_app_nav.html" %}
+
+    <section class="page-hero">
+      <div class="workspace-toolbar">
+        <div>
+          <div class="page-kicker">{{ t("jobs.processed.kicker") }}</div>
+          <h1 class="page-title">{{ t("jobs.processed.title") }}</h1>
+          <div class="page-subtitle">{{ t("jobs.processed.subtitle") }}</div>
+        </div>
+      </div>
+    </section>
+
+    {% macro processed_url(sort_value=None, page_value=None, with_table_anchor=False) -%}
+      /jobs/processed?{%- if show_offer -%}show_offer=1&{%- endif -%}{%- if show_rejected -%}show_rejected=1&{%- endif -%}{%- if show_no_response -%}show_no_response=1&{%- endif -%}{%- if show_other -%}show_other=1&{%- endif -%}{%- if period_days == 7 -%}period=7&{%- elif period_days == 30 -%}period=30&{%- elif period_days == 90 -%}period=90&{%- endif -%}sort={{ sort_value if sort_value is not none else sort_by }}&page={{ page_value if page_value is not none else page }}{%- if with_table_anchor -%}#processed-table-top{%- endif -%}
+    {%- endmacro %}
+    {% macro processed_page_url(page_value) -%}
+      {{ processed_url(sort_by, page_value, False) }}
+    {%- endmacro %}
+
+    {% macro sort_link(label, current_sort, asc_key, desc_key) -%}
+      {% set is_asc = current_sort == asc_key %}
+      {% set is_desc = current_sort == desc_key %}
+      {% set next_key = desc_key if is_asc else asc_key %}
+      <a class="sortable-link" href="{{ processed_url(next_key, 1) }}">
+        <span>{{ label }}</span>
+        {% if is_asc %}
+          <span class="sort-indicator">↑</span>
+        {% elif is_desc %}
+          <span class="sort-indicator">↓</span>
+        {% endif %}
+      </a>
+    {%- endmacro %}
+
+    {% from "_pagination.html" import pagination_block with context %}
+
+    <section class="panel panel-muted processed-summary">
+      <div class="summary-grid-4">
+        <div class="status-card offer">
+          <div class="status-card-label">{{ t("jobs.processed.filter.offer") }}</div>
+          <div class="status-card-value">{{ status_counts.offer }}</div>
+        </div>
+        <div class="status-card rejected">
+          <div class="status-card-label">{{ t("jobs.processed.filter.rejected") }}</div>
+          <div class="status-card-value">{{ status_counts.rejected }}</div>
+        </div>
+        <div class="status-card no-response">
+          <div class="status-card-label">{{ t("jobs.processed.filter.no_response") }}</div>
+          <div class="status-card-value">{{ status_counts.no_response }}</div>
+        </div>
+        <div class="status-card other">
+          <div class="status-card-label">{{ t("jobs.processed.filter.other") }}</div>
+          <div class="status-card-value">{{ status_counts.other }}</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <form method="get" action="/jobs/processed" class="checkbox-row">
+        <input type="hidden" name="sort" value="{{ sort_by }}">
+        <strong>{{ t("jobs.processed.filters") }}</strong>
+        <label><input type="checkbox" name="show_offer" value="1" {% if show_offer %}checked{% endif %}> {{ t("jobs.processed.filter.offer") }}</label>
+        <label><input type="checkbox" name="show_rejected" value="1" {% if show_rejected %}checked{% endif %}> {{ t("jobs.processed.filter.rejected") }}</label>
+        <label><input type="checkbox" name="show_no_response" value="1" {% if show_no_response %}checked{% endif %}> {{ t("jobs.processed.filter.no_response") }}</label>
+        <label><input type="checkbox" name="show_other" value="1" {% if show_other %}checked{% endif %}> {{ t("jobs.processed.filter.other") }}</label>
+        <span class="filter-divider" aria-hidden="true"></span>
+        <strong>{{ t("jobs.processed.period") }}</strong>
+        <label><input type="radio" name="period" value="" {% if period_days is none %}checked{% endif %}> {{ t("jobs.processed.period.all") }}</label>
+        <label><input type="radio" name="period" value="7" {% if period_days == 7 %}checked{% endif %}> {{ t("jobs.processed.period.7") }}</label>
+        <label><input type="radio" name="period" value="30" {% if period_days == 30 %}checked{% endif %}> {{ t("jobs.processed.period.30") }}</label>
+        <label><input type="radio" name="period" value="90" {% if period_days == 90 %}checked{% endif %}> {{ t("jobs.processed.period.90") }}</label>
+        <span class="filter-divider" aria-hidden="true"></span>
+        <span class="filter-count">{{ t("jobs.processed.count") }}: {{ items_total }}</span>
+      </form>
+    </section>
+
+    <section class="panel" id="processed-table-top">
+      <div class="table-shell working-table processed-table">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>{{ sort_link(t("jobs.processed.th.date"), sort_by, "oldest", "newest") }}</th>
+              <th>{{ sort_link(t("jobs.processed.th.company"), sort_by, "company", "company_desc") }}</th>
+              <th class="vacancy-col-head">{{ sort_link(t("jobs.processed.th.vacancy"), sort_by, "vacancy", "vacancy_desc") }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if items %}
+              {% for j in items %}
+                <tr class="status-row processed-row {{ j.status_key }}">
+                  <td><span class="date-quiet">{{ j.bewerbungsdatum }}</span></td>
+                  <td>
+                    <div class="job-line">
+                      <strong>{{ j.company }}</strong>
+                      <span class="muted">{{ j.city }}</span>
+                    </div>
+                  </td>
+                  <td class="vacancy-cell">
+                    <div class="job-line">
+                      <a class="vacancy-title-link" href="/jobs/{{ j.job_id }}?back={{ request.full_path | urlencode }}">{{ j.title }}</a>
+                    </div>
+                    <div class="vacancy-status-line">
+                      {% if j.no_response %}
+                        <span class="status-pill status-no-response">{{ t("jobs.processed.no_response") }}</span>
+                        <div class="response-reopen">
+                          <button type="button" class="reopen-trigger" data-reopen-toggle="processed-live-{{ j.app_id }}">{{ t("jobs.processed.response_arrived") }}</button>
+                          <form method="post" action="/reports/update/{{ j.app_id }}" class="reopen-form" id="processed-live-{{ j.app_id }}" data-autosave="1" hidden>
+                            <input type="hidden" name="next" value="{{ request.full_path }}">
+                            <select class="reopen-select" name="ergebnis">
+                              <option value="" selected disabled>{{ t("jobs.processed.choose_status") }}</option>
+                              <option value="reply">{{ t("jobcenter.result.reply") }}</option>
+                              <option value="interview">{{ t("jobcenter.result.interview") }}</option>
+                              <option value="rejected">{{ t("jobcenter.result.rejected") }}</option>
+                              <option value="offer">{{ t("jobcenter.result.offer") }}</option>
+                            </select>
+                          </form>
+                        </div>
+                      {% elif j.status_key == "offer" %}
+                        <span class="status-pill status-offer">{{ t("jobcenter.result.offer") }}</span>
+                      {% elif j.status_key == "rejected" %}
+                        <span class="status-pill status-rejected">{{ t("jobcenter.result.rejected") }}</span>
+                      {% else %}
+                        <span class="status-pill status-other">{{ t("jobs.processed.filter.other") }}</span>
+                      {% endif %}
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            {% else %}
+              <tr>
+                <td colspan="3" class="muted">{{ t("jobs.processed.empty") }}</td>
+              </tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
+      {% if total_pages > 1 %}
+        {{ pagination_block(page, total_pages, page_links, processed_page_url, "processed-table-top") }}
+      {% endif %}
+    </section>
+  </div>
+
+  <script src="{{ asset_url('jobs_processed_page.js') }}"></script>
+  {% include "_preserve_scroll_inline.html" %}
+</body>
+</html>

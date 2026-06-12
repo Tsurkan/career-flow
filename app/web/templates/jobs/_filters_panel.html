@@ -1,0 +1,45 @@
+<section class="panel filters-panel">
+  <div class="section-header">
+    <div class="section-title">{{ t("jobs.section.filters") }}</div>
+  </div>
+  <form method="get" action="/jobs" data-jobs-filters="1">
+    <input type="hidden" name="page" value="1">
+    <input type="hidden" name="source_mode" value="custom">
+
+    <div class="filters-row">
+      <label><input type="checkbox" name="show_excluded" value="1" {% if show_excluded %}checked{% endif %}> {{ t("jobs.filter.show_excluded") }}</label>
+      <label><input type="checkbox" name="show_hidden" value="1" {% if show_hidden %}checked{% endif %}> {{ t("jobs.filter.show_hidden") }}</label>
+      {% if has_online %}<label><input type="checkbox" name="show_online" value="1" {% if show_online %}checked{% endif %}> {{ t("jobs.filter.online") }}</label>{% endif %}
+      <span class="filter-divider" aria-hidden="true"></span>
+      <span class="filter-count">{{ t("jobs.filter.count").format(count=items_total) }}</span>
+    </div>
+
+    <div class="filters-sources" style="margin-top: 12px;">
+      <strong>{{ t("jobs.filter.sources") }}:</strong>
+      {% for src in available_sources %}
+        <label>
+          <input type="checkbox" name="source" value="{{ src }}" {% if source_filters_all or (src in source_filters) %}checked{% endif %}>
+          {{ source_name(src) }}
+        </label>
+      {% endfor %}
+    </div>
+
+    <div class="sort-inline">
+      <div class="filter-control-group">
+        <label for="sort"><strong>{{ t("jobs.sort.by") }}:</strong></label>
+        <select name="sort" id="sort">
+          <option value="score" {% if sort_by == "score" %}selected{% endif %}>{{ t("jobs.sort.score") }}</option>
+          <option value="date" {% if sort_by == "date" %}selected{% endif %}>{{ t("jobs.sort.date") }}</option>
+          <option value="company" {% if sort_by == "company" %}selected{% endif %}>{{ t("jobs.sort.company") }}</option>
+          <option value="title" {% if sort_by == "title" %}selected{% endif %}>{{ t("jobs.sort.title") }}</option>
+        </select>
+      </div>
+
+      <div class="filter-control-group filter-search-group">
+        <label for="jobs-search"><strong>{{ t("jobs.filter.search") }}:</strong></label>
+        <input type="search" id="jobs-search" name="q" value="{{ search_text }}" placeholder="{{ t('jobs.filter.search.placeholder') }}" autocomplete="off">
+        <button type="submit">{{ t("jobs.filter.search.apply") }}</button>
+      </div>
+    </div>
+  </form>
+</section>

@@ -1,0 +1,10 @@
+{% from "_draft_workbench_macros.html" import action_rows_group %}
+{% set center = draft.action_center or {} %}
+{% set sections = center.get("sections") or [] %}
+{% if sections %}
+  {% for section in sections %}
+    {% call action_rows_group(section.get("title"), section.get("items") or [], section.get("empty_text") or "", section.get("key") or "") %}{% endcall %}
+  {% endfor %}
+{% else %}
+  <div class="muted">{{ t("drafts.actions.empty.all") }}</div>
+{% endif %}
